@@ -1,0 +1,76 @@
+import SwiftUI
+import WidgetKit
+
+enum WidgetPreviewLaunch {
+    static var family: WidgetFamily? {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: "-widgetPreview"),
+              arguments.indices.contains(index + 1) else {
+            return nil
+        }
+        switch arguments[index + 1] {
+        case "medium": return .systemMedium
+        case "large": return .systemLarge
+        default: return nil
+        }
+    }
+
+    static var presentation: SnapshotPresentation {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: "-previewState"),
+              arguments.indices.contains(index + 1),
+              let preview = SnapshotPreviewState(rawValue: arguments[index + 1]) else {
+            return .updated
+        }
+        switch preview {
+        case .stale: return .stale
+        case .error: return .error
+        case .offline: return .offline
+        case .missingSource: return .missingSource
+        default: return .updated
+        }
+    }
+}
+
+struct WidgetPreviewHost: View {
+    var family: WidgetFamily
+
+    var body: some View {
+        let presentation = WidgetPreviewLaunch.presentation
+        let snapshot = SnapshotPresentationResolver.displaySnapshot(
+            for: previewState(presentation),
+            presentation: presentation
+        ) ?? SampleSnapshot.make()
+        let entry = BankingEntry(date: Date(), snapshot: snapshot, presentation: presentation)
+
+        ZStack {
+            Color.black.ignoresSafeArea()
+            Group {
+                if family == .systemLarge {
+                    LargeBankingWidgetView(entry: entry)
+                        .padding(16)
+                        .frame(width: 364, height: 382, alignment: .topLeading)
+                } else {
+                    MediumBankingWidgetView(entry: entry)
+                        .padding(16)
+                        .frame(width: 364, height: 170, alignment: .topLeading)
+                }
+            }
+            .background(BankingTheme.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        }
+    }
+
+    private func previewState(_ presentation: SnapshotPresentation) -> CachedBankingState {
+        var state = CachedBankingState.empty
+        state.snapshot = SampleSnapshot.make()
+        state.lastGoodSnapshot = state.snapshot
+        switch presentation {
+        case .stale: state.previewState = .stale
+        case .error: state.previewState = .error
+        case .offline: state.previewState = .offline
+        case .missingSource: state.previewState = .missingSource
+        default: state.previewState = .updated
+        }
+        return state
+    }
+}
