@@ -38,7 +38,14 @@ test("snapshot routes reject a missing key", async () => {
 
 test("write key cannot read the snapshot", async () => {
   const response = await fetch(`${base}/api/snapshot`, {
-    headers: { "x-cursor-app-token": writeKey },
+    headers: { "x-banking-read-token": writeKey },
+  });
+  assert.equal(response.status, 401);
+});
+
+test("Grok Build gate header is not the snapshot read key", async () => {
+  const response = await fetch(`${base}/api/snapshot`, {
+    headers: { "x-cursor-app-token": readKey },
   });
   assert.equal(response.status, 401);
 });
@@ -55,7 +62,7 @@ test("write then read the snapshot", async () => {
   assert.equal(written.status, 200);
 
   const read = await fetch(`${base}/api/snapshot`, {
-    headers: { "x-cursor-app-token": readKey },
+    headers: { "x-banking-read-token": readKey },
   });
   assert.equal(read.status, 200);
   const body = await read.json();
@@ -75,10 +82,18 @@ test("write rejects account numbers", async () => {
   assert.equal(response.status, 400);
 });
 
-test("refresh records a request", async () => {
+test("refresh rejects the Grok Build gate header as a read key", async () => {
   const response = await fetch(`${base}/api/refresh`, {
     method: "POST",
     headers: { "x-cursor-app-token": readKey },
+  });
+  assert.equal(response.status, 401);
+});
+
+test("refresh records a request", async () => {
+  const response = await fetch(`${base}/api/refresh`, {
+    method: "POST",
+    headers: { "x-banking-read-token": readKey },
   });
   assert.equal(response.status, 202);
   const state = await fetch(`${base}/api/refresh`, {

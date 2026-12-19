@@ -15,8 +15,22 @@ export async function POST(request: Request) {
   const requestedAt = await requestRefresh();
   const webhook = process.env.SNAPSHOT_REFRESH_WEBHOOK?.trim() ?? "";
   if (webhook) {
+    const webhookKey = process.env.SNAPSHOT_REFRESH_WEBHOOK_KEY?.trim() ?? "";
+    if (!webhookKey) {
+      return Response.json(
+        {
+          ok: false,
+          requestedAt,
+          error: "Refresh was recorded, but the refresh webhook key is not configured.",
+        },
+        { status: 502 },
+      );
+    }
     try {
-      await fetch(webhook, { method: "POST" });
+      await fetch(webhook, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${webhookKey}` },
+      });
     } catch {
       return Response.json(
         { ok: false, requestedAt, error: "Refresh was recorded, but Financial Advisor could not be reached." },

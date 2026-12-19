@@ -21,7 +21,9 @@ export function requireRead(request: Request): Response | null {
   if (!expected) {
     return Response.json({ error: "Snapshot read key is not configured." }, { status: 503 });
   }
-  const provided = request.headers.get("x-cursor-app-token")?.trim() ?? "";
+  // x-cursor-app-token is reserved for the Grok Build API key on private apps.
+  // Do not read that header here.
+  const provided = request.headers.get("x-banking-read-token")?.trim() ?? "";
   if (!equal(provided, expected)) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
