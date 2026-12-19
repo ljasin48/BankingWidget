@@ -15,6 +15,11 @@ DerivedData-device/
 # Swift Package Manager
 .swiftpm
 
+# Snapshot app
+snapshot-app/node_modules/
+snapshot-app/.next/
+snapshot-app/.pglite/
+
 # macOS
 .DS_Store
 
