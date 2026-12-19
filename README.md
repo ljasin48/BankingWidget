@@ -21,10 +21,10 @@ This version can run on sample snapshot data. Do not commit real API keys, accou
 - `POST /api/refresh` records a phone refresh request
 - `GET /api/refresh` lets Financial Advisor see whether a refresh is pending
 
-The home page does not show balances. Set `SNAPSHOT_READ_KEY` and `SNAPSHOT_WRITE_KEY` in the environment. Do not commit those values.
+The home page does not show balances. Set `BANKING_READ` and `BANKING_WRITE` in the environment. Do not commit those values.
 
 ```bash
 cd snapshot-app
 npm install
-env -u DATABASE_URL SNAPSHOT_READ_KEY=local-read SNAPSHOT_WRITE_KEY=local-write npm run dev
+env -u DATABASE_URL BANKING_READ=local-read BANKING_WRITE=local-write npm run dev
 ```

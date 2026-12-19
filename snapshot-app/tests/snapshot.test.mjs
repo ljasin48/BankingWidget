@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 const base = process.env.SNAPSHOT_TEST_URL ?? "http://127.0.0.1:43123";
-const readKey = process.env.SNAPSHOT_READ_KEY ?? "";
-const writeKey = process.env.SNAPSHOT_WRITE_KEY ?? "";
+const readKey = process.env.BANKING_READ ?? "local-read";
+const writeKey = process.env.BANKING_WRITE ?? "local-write";
 
 const sample = {
   updatedAt: "2026-12-19T12:00:00Z",
@@ -33,6 +33,13 @@ test("home page does not include balances", async () => {
 
 test("snapshot routes reject a missing key", async () => {
   const response = await fetch(`${base}/api/snapshot`);
+  assert.equal(response.status, 401);
+});
+
+test("write key cannot read the snapshot", async () => {
+  const response = await fetch(`${base}/api/snapshot`, {
+    headers: { "x-cursor-app-token": writeKey },
+  });
   assert.equal(response.status, 401);
 });
 
