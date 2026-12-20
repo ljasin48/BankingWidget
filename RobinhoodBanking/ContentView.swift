@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject private var store: SnapshotStore
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         Group {
@@ -19,6 +20,17 @@ struct ContentView: View {
             store.applyLaunchPreviewIfNeeded()
             if store.isConfigured {
                 await store.fetchLatest()
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard WidgetPreviewLaunch.family == nil else { return }
+            if phase == .active {
+                SnapshotBackgroundRefresh.schedule()
+                guard store.isConfigured else { return }
+                store.reloadFromCache()
+                Task { await store.fetchLatest() }
+            } else if phase == .background {
+                SnapshotBackgroundRefresh.schedule()
             }
         }
     }

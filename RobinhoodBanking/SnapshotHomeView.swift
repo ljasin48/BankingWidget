@@ -61,15 +61,15 @@ struct SnapshotHomeView: View {
     private var banner: (title: String, message: String, color: Color)? {
         switch store.presentation {
         case .stale:
-            return ("Snapshot is stale", "These figures are from an older snapshot. Refresh to request a new snapshot.", BankingTheme.stale)
+            return ("Snapshot is stale", "These figures are from an older snapshot. Refresh to load the latest snapshot.", BankingTheme.stale)
         case .error:
-            return ("Refresh failed", store.cache.lastFetchError ?? "Financial Advisor could not write a new snapshot. Showing the last good balances.", BankingTheme.danger)
+            return ("Refresh failed", store.cache.lastFetchError ?? "The snapshot app could not be read. Showing the last good balances.", BankingTheme.danger)
         case .offline:
             return ("No network", "Showing the last snapshot saved on this iPhone.", BankingTheme.cached)
         case .missingSource:
             return ("Partial snapshot", "One or more sources could not be read. Other balances are from this snapshot.", BankingTheme.danger)
         case .refreshing:
-            return ("Refreshing", "Waiting for Financial Advisor to post a newer snapshot.", BankingTheme.green)
+            return ("Refreshing", "Loading the latest snapshot.", BankingTheme.green)
         default:
             return nil
         }
@@ -295,15 +295,15 @@ struct SnapshotHomeView: View {
     private var refreshFootnote: String {
         switch store.presentation {
         case .refreshing:
-            return "The last good snapshot stays on screen until the last-updated time changes."
+            return "Refresh only loads the snapshot already stored for this iPhone."
         case .offline:
             return "The home screen widget still shows this cached snapshot."
         case .error:
             return "The previous snapshot stays on screen until a refresh succeeds."
         case .stale:
-            return "Refresh asks Financial Advisor for a newer snapshot."
+            return "Refresh loads the latest snapshot. Banking also checks in the background."
         default:
-            return "Refresh asks Financial Advisor to write a new snapshot, then waits until the last-updated time changes."
+            return "Refresh loads the latest snapshot. A newer snapshot appears after the shortcut writes one."
         }
     }
 

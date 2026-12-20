@@ -54,6 +54,7 @@
       "children": [
         { "path": "/System/Library/Frameworks/WidgetKit.framework", "target-membership": [ "BankingWidgetExtension/frameworks" ] },
         { "path": "/System/Library/Frameworks/SwiftUI.framework", "target-membership": [ "BankingWidgetExtension/frameworks" ] },
+        { "path": "/System/Library/Frameworks/BackgroundTasks.framework", "target-membership": [ "RobinhoodBanking/frameworks" ] },
       ],
     }, {
       "kind": "group",

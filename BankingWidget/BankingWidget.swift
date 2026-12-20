@@ -11,9 +11,14 @@ struct BankingProvider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<BankingEntry>) -> Void) {
-        let entry = currentEntry()
-        let next = Calendar.current.date(byAdding: .minute, value: 30, to: Date()) ?? Date().addingTimeInterval(1800)
-        completion(Timeline(entries: [entry], policy: .after(next)))
+        Task {
+            if KeychainStore.isConfigured {
+                await SnapshotSync.fetchAndCache()
+            }
+            let entry = currentEntry()
+            let next = Calendar.current.date(byAdding: .minute, value: 15, to: Date()) ?? Date().addingTimeInterval(900)
+            completion(Timeline(entries: [entry], policy: .after(next)))
+        }
     }
 
     private func currentEntry() -> BankingEntry {
