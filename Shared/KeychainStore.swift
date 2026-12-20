@@ -3,18 +3,14 @@ import Security
 
 enum KeychainStore {
     private static let service = "com.loganjasin.RobinhoodBanking"
+    private static let accessGroup = "HZMFVJ4B45.com.loganjasin.RobinhoodBanking"
     static let snapshotURLAccount = "snapshotURL"
     static let apiKeyAccount = "readAPIKey"
 
     static func save(account: String, value: String) throws {
         let data = Data(value.utf8)
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account,
-        ]
-        SecItemDelete(query as CFDictionary)
-        var add = query
+        delete(account: account)
+        var add = sharedQuery(account: account)
         add[kSecValueData as String] = data
         add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         let status = SecItemAdd(add as CFDictionary, nil)
@@ -24,26 +20,44 @@ enum KeychainStore {
     }
 
     static func read(account: String) -> String? {
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account,
-            kSecReturnData as String: true,
-            kSecMatchLimit as String: kSecMatchLimitOne,
-        ]
-        var item: CFTypeRef?
-        let status = SecItemCopyMatching(query as CFDictionary, &item)
-        guard status == errSecSuccess, let data = item as? Data else { return nil }
-        return String(data: data, encoding: .utf8)
+        if let value = read(account: account, query: sharedQuery(account: account)) {
+            return value
+        }
+        // Older installs saved the URL and key before the widget shared this Keychain group.
+        guard let legacy = read(account: account, query: legacyQuery(account: account)) else {
+            return nil
+        }
+        try? save(account: account, value: legacy)
+        return legacy
     }
 
     static func delete(account: String) {
-        let query: [String: Any] = [
+        SecItemDelete(sharedQuery(account: account) as CFDictionary)
+        SecItemDelete(legacyQuery(account: account) as CFDictionary)
+    }
+
+    private static func sharedQuery(account: String) -> [String: Any] {
+        var query = legacyQuery(account: account)
+        query[kSecAttrAccessGroup as String] = accessGroup
+        return query
+    }
+
+    private static func legacyQuery(account: String) -> [String: Any] {
+        [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
         ]
-        SecItemDelete(query as CFDictionary)
+    }
+
+    private static func read(account: String, query: [String: Any]) -> String? {
+        var lookup = query
+        lookup[kSecReturnData as String] = true
+        lookup[kSecMatchLimit as String] = kSecMatchLimitOne
+        var item: CFTypeRef?
+        let status = SecItemCopyMatching(lookup as CFDictionary, &item)
+        guard status == errSecSuccess, let data = item as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
     }
 
     static var snapshotURL: String? { read(account: snapshotURLAccount) }

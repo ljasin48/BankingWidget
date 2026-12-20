@@ -52,7 +52,7 @@ struct SnapshotClient {
         let url = try snapshotEndpoint(from: urlString)
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
-        request.setValue(apiKey, forHTTPHeaderField: "x-cursor-app-token")
+        request.setValue(apiKey, forHTTPHeaderField: "x-banking-read-token")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.timeoutInterval = 20
 
@@ -73,19 +73,6 @@ struct SnapshotClient {
         }
     }
 
-    func requestRefresh() async {
-        guard let urlString = KeychainStore.snapshotURL,
-              let apiKey = KeychainStore.apiKey,
-              let url = try? refreshEndpoint(from: urlString) else {
-            return
-        }
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.setValue(apiKey, forHTTPHeaderField: "x-cursor-app-token")
-        request.timeoutInterval = 15
-        _ = try? await session.data(for: request)
-    }
-
     private func snapshotEndpoint(from raw: String) throws -> URL {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard var components = URLComponents(string: trimmed), components.scheme != nil else {
@@ -97,16 +84,6 @@ struct SnapshotClient {
         } else if !path.hasSuffix("api/snapshot") {
             components.path = "/" + path + "/api/snapshot"
         }
-        guard let url = components.url else { throw SnapshotClientError.invalidURL }
-        return url
-    }
-
-    private func refreshEndpoint(from raw: String) throws -> URL {
-        let snapshot = try snapshotEndpoint(from: raw)
-        guard var components = URLComponents(url: snapshot, resolvingAgainstBaseURL: false) else {
-            throw SnapshotClientError.invalidURL
-        }
-        components.path = components.path.replacingOccurrences(of: "/api/snapshot", with: "/api/refresh")
         guard let url = components.url else { throw SnapshotClientError.invalidURL }
         return url
     }

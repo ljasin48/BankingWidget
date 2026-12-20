@@ -102,6 +102,9 @@ struct SetupView: View {
             Group {
                 if isSecure {
                     SecureField(prompt, text: text)
+                        .textContentType(.oneTimeCode)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
                 } else {
                     TextField(prompt, text: text)
                         .textInputAutocapitalization(.never)

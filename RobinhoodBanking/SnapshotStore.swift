@@ -10,8 +10,6 @@ final class SnapshotStore: ObservableObject {
     @Published var setupError: String?
     @Published var showingSetup = false
 
-    private let client = SnapshotClient()
-
     init() {
         SnapshotCache.seedSampleIfNeeded()
         cache = SnapshotCache.load()
@@ -57,6 +55,7 @@ final class SnapshotStore: ObservableObject {
             isConfigured = true
             showingSetup = false
             await fetchLatest()
+            SnapshotBackgroundRefresh.schedule()
         } catch {
             setupError = "Could not save the URL and key in Keychain."
         }
@@ -99,39 +98,14 @@ final class SnapshotStore: ObservableObject {
         isRefreshing = true
         defer { isRefreshing = false }
 
-        do {
-            let snapshot = try await client.fetchSnapshot()
-            var state = cache
-            state.snapshot = snapshot
-            if !snapshot.isPartial || snapshot.checking.balance != nil {
-                state.lastGoodSnapshot = snapshot
-            }
-            state.lastFetchError = snapshot.error
-            state.lastFetchFailedAt = snapshot.error == nil ? nil : Date()
-            state.lastFetchWasOffline = false
-            state.usingSampleData = false
-            state.previewState = .automatic
-            persist(state)
-        } catch SnapshotClientError.offline {
-            var state = cache
-            state.lastFetchWasOffline = true
-            state.lastFetchError = SnapshotClientError.offline.errorDescription
-            state.lastFetchFailedAt = Date()
-            persist(state)
-        } catch {
-            var state = cache
-            state.lastFetchWasOffline = false
-            state.lastFetchError = error.localizedDescription
-            state.lastFetchFailedAt = Date()
-            persist(state)
-        }
+        _ = await SnapshotSync.fetchAndCache()
+        reloadFromCache()
     }
 
     func refresh() async {
-        isRefreshing = true
-        defer { isRefreshing = false }
-
         if !isConfigured || cache.usingSampleData {
+            isRefreshing = true
+            defer { isRefreshing = false }
             try? await Task.sleep(for: .milliseconds(600))
             var state = cache
             let sample = SampleSnapshot.make()
@@ -144,44 +118,7 @@ final class SnapshotStore: ObservableObject {
             return
         }
 
-        let previousUpdatedAt = cache.displaySnapshot?.updatedAt
-        await client.requestRefresh()
-
-        for _ in 0..<8 {
-            do {
-                let snapshot = try await client.fetchSnapshot()
-                if previousUpdatedAt == nil || snapshot.updatedAt > previousUpdatedAt! {
-                    var state = cache
-                    state.snapshot = snapshot
-                    state.lastGoodSnapshot = snapshot
-                    state.lastFetchError = snapshot.isPartial ? (snapshot.error ?? "A source was missing.") : nil
-                    state.lastFetchFailedAt = snapshot.isPartial ? Date() : nil
-                    state.lastFetchWasOffline = false
-                    state.usingSampleData = false
-                    persist(state)
-                    return
-                }
-            } catch SnapshotClientError.offline {
-                var state = cache
-                state.lastFetchWasOffline = true
-                state.lastFetchError = SnapshotClientError.offline.errorDescription
-                persist(state)
-                return
-            } catch {
-                var state = cache
-                state.lastFetchWasOffline = false
-                state.lastFetchError = error.localizedDescription
-                state.lastFetchFailedAt = Date()
-                persist(state)
-                return
-            }
-            try? await Task.sleep(for: .seconds(2))
-        }
-
-        var state = cache
-        state.lastFetchError = SnapshotClientError.timeout.errorDescription
-        state.lastFetchFailedAt = Date()
-        persist(state)
+        await fetchLatest()
     }
 
     private func persist(_ state: CachedBankingState) {
