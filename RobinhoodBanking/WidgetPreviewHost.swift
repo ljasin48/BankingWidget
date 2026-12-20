@@ -15,6 +15,19 @@ enum WidgetPreviewLaunch {
         }
     }
 
+    static var valuesHidden: Bool {
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("-valuesHidden") {
+            SnapshotCache.setValuesHidden(true)
+            return true
+        }
+        if arguments.contains("-valuesVisible") {
+            SnapshotCache.setValuesHidden(false)
+            return false
+        }
+        return SnapshotCache.valuesHidden
+    }
+
     static var presentation: SnapshotPresentation {
         let arguments = ProcessInfo.processInfo.arguments
         guard let index = arguments.firstIndex(of: "-previewState"),
@@ -41,7 +54,12 @@ struct WidgetPreviewHost: View {
             for: previewState(presentation),
             presentation: presentation
         ) ?? SampleSnapshot.make()
-        let entry = BankingEntry(date: Date(), snapshot: snapshot, presentation: presentation)
+        let entry = BankingEntry(
+            date: Date(),
+            snapshot: snapshot,
+            presentation: presentation,
+            valuesHidden: WidgetPreviewLaunch.valuesHidden
+        )
 
         ZStack {
             Color.black.ignoresSafeArea()

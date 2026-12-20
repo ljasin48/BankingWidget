@@ -3,6 +3,8 @@ import Foundation
 enum SnapshotFormatting {
     static let newYork = TimeZone(identifier: "America/New_York") ?? .current
 
+    static let maskedValue = "••••"
+
     static func currency(_ value: Double) -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .currency
@@ -11,11 +13,19 @@ enum SnapshotFormatting {
         return formatter.string(from: NSNumber(value: value)) ?? String(format: "$%.2f", value)
     }
 
+    static func currency(_ value: Double, hidden: Bool) -> String {
+        hidden ? maskedValue : currency(value)
+    }
+
     static func signedCurrency(_ value: Double) -> String {
         let formatted = currency(abs(value))
         if value > 0 { return "+\(formatted)" }
         if value < 0 { return "-\(formatted)" }
         return formatted
+    }
+
+    static func signedCurrency(_ value: Double, hidden: Bool) -> String {
+        hidden ? maskedValue : signedCurrency(value)
     }
 
     static func transactionDate(_ date: Date, now: Date = Date()) -> String {

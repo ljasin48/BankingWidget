@@ -16,9 +16,12 @@ struct SnapshotHomeView: View {
                     recentCard
                 }
                 .padding(.horizontal, 20)
-                .padding(.bottom, 16)
+                .padding(.bottom, 24)
             }
-            refreshBar
+            .refreshable {
+                await store.refresh()
+            }
+            .scrollBounceBehavior(.always)
         }
         .background(BankingTheme.background)
         .foregroundStyle(BankingTheme.text)
@@ -61,7 +64,7 @@ struct SnapshotHomeView: View {
     private var banner: (title: String, message: String, color: Color)? {
         switch store.presentation {
         case .stale:
-            return ("Snapshot is stale", "These figures are from an older snapshot. Refresh to load the latest snapshot.", BankingTheme.stale)
+            return ("Snapshot is stale", "These figures are from an older snapshot. Pull down to load the latest snapshot.", BankingTheme.stale)
         case .error:
             return ("Refresh failed", store.cache.lastFetchError ?? "The snapshot app could not be read. Showing the last good balances.", BankingTheme.danger)
         case .offline:
@@ -255,56 +258,6 @@ struct SnapshotHomeView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
-    }
-
-    private var refreshBar: some View {
-        VStack(spacing: 8) {
-            Button {
-                Task { await store.refresh() }
-            } label: {
-                Text(refreshTitle)
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 16)
-                    .background(refreshEnabled ? BankingTheme.green : BankingTheme.green.opacity(0.28), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .foregroundStyle(refreshEnabled ? .black : BankingTheme.green)
-            }
-            .disabled(!refreshEnabled || store.isRefreshing)
-
-            Text(refreshFootnote)
-                .font(.footnote)
-                .foregroundStyle(BankingTheme.tertiary)
-                .multilineTextAlignment(.center)
-        }
-        .padding(.horizontal, 20)
-        .padding(.bottom, 12)
-        .background(BankingTheme.background)
-    }
-
-    private var refreshEnabled: Bool {
-        store.presentation != .offline
-    }
-
-    private var refreshTitle: String {
-        if store.isRefreshing { return "Refreshing…" }
-        if store.presentation == .offline { return "Refresh unavailable" }
-        if store.presentation == .error { return "Try refresh again" }
-        return "Refresh"
-    }
-
-    private var refreshFootnote: String {
-        switch store.presentation {
-        case .refreshing:
-            return "Refresh only loads the snapshot already stored for this iPhone."
-        case .offline:
-            return "The home screen widget still shows this cached snapshot."
-        case .error:
-            return "The previous snapshot stays on screen until a refresh succeeds."
-        case .stale:
-            return "Refresh loads the latest snapshot. Banking also checks in the background."
-        default:
-            return "Refresh loads the latest snapshot. A newer snapshot appears after the shortcut writes one."
-        }
     }
 
     private func tint(for account: BankingAccount) -> Color {

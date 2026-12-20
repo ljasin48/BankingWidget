@@ -4,6 +4,8 @@ import WidgetKit
 enum SnapshotCache {
     static let appGroupID = "group.com.loganjasin.RobinhoodBanking"
     static let storageKey = "banking.snapshot.cache"
+    static let valuesHiddenKey = "banking.values.hidden"
+    static let refreshingStartedKey = "banking.refreshing.startedAt"
 
     static var defaults: UserDefaults {
         UserDefaults(suiteName: appGroupID) ?? .standard
@@ -29,6 +31,32 @@ enum SnapshotCache {
         }
         if reloadWidgets {
             WidgetCenter.shared.reloadAllTimelines()
+        }
+    }
+
+    static var valuesHidden: Bool {
+        defaults.bool(forKey: valuesHiddenKey)
+    }
+
+    static func setValuesHidden(_ hidden: Bool) {
+        defaults.set(hidden, forKey: valuesHiddenKey)
+    }
+
+    static func toggleValuesHidden() {
+        setValuesHidden(!valuesHidden)
+    }
+
+    static var isRefreshing: Bool {
+        let started = defaults.double(forKey: refreshingStartedKey)
+        guard started > 0 else { return false }
+        return Date().timeIntervalSince1970 - started < 75
+    }
+
+    static func setRefreshing(_ refreshing: Bool) {
+        if refreshing {
+            defaults.set(Date().timeIntervalSince1970, forKey: refreshingStartedKey)
+        } else {
+            defaults.removeObject(forKey: refreshingStartedKey)
         }
     }
 

@@ -11,6 +11,7 @@ final class SnapshotStore: ObservableObject {
     @Published var showingSetup = false
 
     init() {
+        KeychainStore.migrateToSharedAccessGroup()
         SnapshotCache.seedSampleIfNeeded()
         cache = SnapshotCache.load()
         isConfigured = KeychainStore.isConfigured
@@ -50,23 +51,27 @@ final class SnapshotStore: ObservableObject {
         }
     }
 
-    func saveSetup(url: String, apiKey: String) async {
+    func saveSetup(url: String, grokBuildAPIKey: String, bankingRead: String) async {
         setupError = nil
         let trimmedURL = url.trimmingCharacters(in: .whitespacesAndNewlines)
-        let trimmedKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedURL.isEmpty, !trimmedKey.isEmpty else {
-            setupError = "Enter both the snapshot URL and the read API key."
+        let trimmedGrokKey = grokBuildAPIKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedBankingRead = bankingRead.trimmingCharacters(in: .whitespacesAndNewlines)
+        let grokKeyToSave = trimmedGrokKey.isEmpty ? (KeychainStore.grokBuildAPIKey ?? "") : trimmedGrokKey
+        let bankingReadToSave = trimmedBankingRead.isEmpty ? (KeychainStore.bankingRead ?? "") : trimmedBankingRead
+        guard !trimmedURL.isEmpty, !grokKeyToSave.isEmpty, !bankingReadToSave.isEmpty else {
+            setupError = "Enter the snapshot URL, Grok Build API key, and BANKING_READ."
             return
         }
         do {
             try KeychainStore.save(account: KeychainStore.snapshotURLAccount, value: trimmedURL)
-            try KeychainStore.save(account: KeychainStore.apiKeyAccount, value: trimmedKey)
+            try KeychainStore.save(account: KeychainStore.grokBuildKeyAccount, value: grokKeyToSave)
+            try KeychainStore.save(account: KeychainStore.bankingReadAccount, value: bankingReadToSave)
             isConfigured = true
             showingSetup = false
             await fetchLatest()
             SnapshotBackgroundRefresh.schedule()
         } catch {
-            setupError = "Could not save the URL and key in Keychain."
+            setupError = "Could not save the URL and keys in Keychain."
         }
     }
 
@@ -112,9 +117,14 @@ final class SnapshotStore: ObservableObject {
     }
 
     func refresh() async {
+        isRefreshing = true
+        SnapshotCache.setRefreshing(true)
+        defer {
+            isRefreshing = false
+            SnapshotCache.setRefreshing(false)
+        }
+
         if !isConfigured || cache.usingSampleData {
-            isRefreshing = true
-            defer { isRefreshing = false }
             try? await Task.sleep(for: .milliseconds(600))
             var state = cache
             let sample = SampleSnapshot.make()
@@ -127,7 +137,8 @@ final class SnapshotStore: ObservableObject {
             return
         }
 
-        await fetchLatest()
+        _ = await SnapshotSync.fetchAndCache()
+        reloadFromCache()
     }
 
     private func persist(_ state: CachedBankingState) {

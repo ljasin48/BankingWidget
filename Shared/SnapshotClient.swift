@@ -12,9 +12,9 @@ enum SnapshotClientError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .notConfigured: "Save the snapshot URL and read API key first."
+        case .notConfigured: "Save the snapshot URL, Grok Build API key, and BANKING_READ first."
         case .invalidURL: "The snapshot URL is not valid."
-        case .unauthorized: "The snapshot app rejected the read API key."
+        case .unauthorized: "The snapshot app rejected the request credentials."
         case .http(let code): "The snapshot app returned HTTP \(code)."
         case .decoding: "The snapshot JSON could not be read."
         case .offline: "No network. Showing the last snapshot saved on this iPhone."
@@ -42,8 +42,7 @@ struct SnapshotClient {
 
     func fetchSnapshot() async throws -> BankingSnapshot {
         guard KeychainStore.isConfigured,
-              let urlString = KeychainStore.snapshotURL,
-              let apiKey = KeychainStore.apiKey else {
+              let urlString = KeychainStore.snapshotURL else {
             throw SnapshotClientError.notConfigured
         }
         guard await NetworkMonitor.isOnline() else {
@@ -52,7 +51,7 @@ struct SnapshotClient {
         let url = try snapshotEndpoint(from: urlString)
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
-        request.setValue(apiKey, forHTTPHeaderField: "x-banking-read-token")
+        try applyCredentials(to: &request)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.timeoutInterval = 20
 
@@ -71,6 +70,17 @@ struct SnapshotClient {
         } catch {
             throw SnapshotClientError.decoding
         }
+    }
+
+    private func applyCredentials(to request: inout URLRequest) throws {
+        guard let grokBuildAPIKey = KeychainStore.grokBuildAPIKey?.trimmingCharacters(in: .whitespacesAndNewlines),
+              let bankingRead = KeychainStore.bankingRead?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !grokBuildAPIKey.isEmpty,
+              !bankingRead.isEmpty else {
+            throw SnapshotClientError.notConfigured
+        }
+        request.setValue(grokBuildAPIKey, forHTTPHeaderField: "x-cursor-app-token")
+        request.setValue(bankingRead, forHTTPHeaderField: "x-banking-read-token")
     }
 
     private func snapshotEndpoint(from raw: String) throws -> URL {

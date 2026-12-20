@@ -3,7 +3,8 @@ import SwiftUI
 struct SetupView: View {
     @EnvironmentObject private var store: SnapshotStore
     @State private var url = KeychainStore.snapshotURL ?? ""
-    @State private var apiKey = ""
+    @State private var grokBuildAPIKey = ""
+    @State private var bankingRead = ""
     @State private var isSaving = false
 
     var body: some View {
@@ -34,10 +35,18 @@ struct SetupView: View {
                 )
 
                 field(
-                    title: "API key",
-                    prompt: "Paste the read key",
-                    text: $apiKey,
-                    footnote: "Sent as the read token header. The write secret stays with Financial Advisor.",
+                    title: "Grok Build API key",
+                    prompt: KeychainStore.grokBuildAPIKey == nil ? "Paste the Grok Build API key" : "Saved. Paste a replacement to change it",
+                    text: $grokBuildAPIKey,
+                    footnote: "Sent in x-cursor-app-token so the request can pass the Grok Build gate.",
+                    isSecure: true
+                )
+
+                field(
+                    title: "BANKING_READ",
+                    prompt: KeychainStore.bankingRead == nil ? "Paste BANKING_READ" : "Saved. Paste a replacement to change it",
+                    text: $bankingRead,
+                    footnote: "Sent in x-banking-read-token. The write secret stays with Financial Advisor.",
                     isSecure: true
                 )
 
@@ -57,7 +66,7 @@ struct SetupView: View {
                 Button {
                     Task {
                         isSaving = true
-                        await store.saveSetup(url: url, apiKey: apiKey)
+                        await store.saveSetup(url: url, grokBuildAPIKey: grokBuildAPIKey, bankingRead: bankingRead)
                         isSaving = false
                     }
                 } label: {

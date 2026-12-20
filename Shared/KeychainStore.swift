@@ -5,7 +5,9 @@ enum KeychainStore {
     private static let service = "com.loganjasin.RobinhoodBanking"
     private static let accessGroup = "HZMFVJ4B45.com.loganjasin.RobinhoodBanking"
     static let snapshotURLAccount = "snapshotURL"
-    static let apiKeyAccount = "readAPIKey"
+    static let grokBuildKeyAccount = "grokBuildAPIKey"
+    static let bankingReadAccount = "bankingRead"
+    private static let legacyReadKeyAccount = "readAPIKey"
 
     static func save(account: String, value: String) throws {
         let data = Data(value.utf8)
@@ -36,6 +38,15 @@ enum KeychainStore {
         SecItemDelete(legacyQuery(account: account) as CFDictionary)
     }
 
+    static func migrateToSharedAccessGroup() {
+        for account in [snapshotURLAccount, grokBuildKeyAccount, bankingReadAccount, legacyReadKeyAccount] {
+            _ = read(account: account)
+        }
+        if bankingRead == nil, let legacy = read(account: legacyReadKeyAccount) {
+            try? save(account: bankingReadAccount, value: legacy)
+        }
+    }
+
     private static func sharedQuery(account: String) -> [String: Any] {
         var query = legacyQuery(account: account)
         query[kSecAttrAccessGroup as String] = accessGroup
@@ -61,12 +72,19 @@ enum KeychainStore {
     }
 
     static var snapshotURL: String? { read(account: snapshotURLAccount) }
-    static var apiKey: String? { read(account: apiKeyAccount) }
+    static var grokBuildAPIKey: String? { read(account: grokBuildKeyAccount) }
+    static var bankingRead: String? {
+        if let value = read(account: bankingReadAccount) {
+            return value
+        }
+        return read(account: legacyReadKeyAccount)
+    }
 
     static var isConfigured: Bool {
-        guard let url = snapshotURL, let key = apiKey else { return false }
-        return !url.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        [snapshotURL, grokBuildAPIKey, bankingRead].allSatisfy { value in
+            guard let value else { return false }
+            return !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
     }
 }
 
