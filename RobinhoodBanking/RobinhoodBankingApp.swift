@@ -14,7 +14,8 @@ struct RobinhoodBankingApp: App {
             ContentView()
                 .environmentObject(store)
                 .preferredColorScheme(.dark)
-                .onOpenURL { _ in
+                .onOpenURL { url in
+                    guard url.scheme == "robinhoodbanking" else { return }
                     Task { await store.fetchLatest() }
                 }
         }

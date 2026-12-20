@@ -6,6 +6,13 @@ The containing app is **Banking**. It stores the snapshot URL and read API key i
 
 Banking polls the snapshot app in the background and when the app opens. The snapshot app reads the latest row from Postgres. The in-app Refresh button only fetches that snapshot. It does not trigger the Grok bot. The shortcut that already runs after the notification still asks the bot to write a newer snapshot, and Banking picks that snapshot up on the next fetch.
 
+A shortcut can also ask Banking to fetch immediately, after the bot has written:
+
+- Shortcuts action: **Fetch Banking Snapshot**
+- URL: `robinhoodbanking://fetch`
+
+Both only read the snapshot. They do not trigger the Grok bot.
+
 ## Open
 
 Open `RobinhoodBanking.xcodeproj` in Xcode. Add the medium or large Banking widget from the Home Screen.
@@ -18,7 +25,7 @@ This version can run on sample snapshot data. Do not commit real API keys, accou
 
 `snapshot-app` stores the latest banking snapshot for the iPhone app.
 
-- `GET /api/snapshot` uses the read key in `x-banking-read-token`. The iPhone app uses this route for launch, Refresh, background app refresh, and widget updates.
+- `GET /api/snapshot` uses the read key in `x-banking-read-token`. The iPhone app uses this route for launch, Refresh, background app refresh, widget updates, and the Shortcuts fetch action.
 - `POST /api/refresh` still uses the read key and can notify Financial Advisor. The iPhone app does not call it.
 - `POST /api/snapshot` and `GET /api/refresh` use the write key in `x-snapshot-write-token`
 - `x-cursor-app-token` is left for the Grok Build API key. The snapshot app does not check that header.

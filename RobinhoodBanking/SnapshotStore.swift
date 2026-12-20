@@ -15,6 +15,15 @@ final class SnapshotStore: ObservableObject {
         cache = SnapshotCache.load()
         isConfigured = KeychainStore.isConfigured
         showingSetup = !isConfigured
+        NotificationCenter.default.addObserver(
+            forName: .bankingSnapshotDidUpdate,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.reloadFromCache()
+            }
+        }
     }
 
     var presentation: SnapshotPresentation {
