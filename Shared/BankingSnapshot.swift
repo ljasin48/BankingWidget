@@ -44,6 +44,14 @@ enum SnapshotSourceKind: String, Codable, Equatable {
     case manual
 }
 
+/// How a balance change was measured.
+/// - day: market/day change from the connector
+/// - snapshot: change versus the previous stored snapshot
+enum SnapshotChangeBasis: String, Codable, Equatable {
+    case day
+    case snapshot
+}
+
 struct AccountBalance: Codable, Equatable {
     var balance: Double?
     var availableCredit: Double?
@@ -55,6 +63,11 @@ struct AccountBalance: Codable, Equatable {
     var escrowBalance: Double?
     var nextDueDate: String?
     var maturityDate: String?
+    /// Dollar change for this balance. Positive is a gain.
+    var changeAmount: Double?
+    /// Percentage-point change. `1.25` means +1.25%, not a 0.0125 decimal fraction.
+    var changePercent: Double?
+    var changeBasis: SnapshotChangeBasis?
     var sourceStatus: String?
     var source: SnapshotSourceKind?
     var cadence: SnapshotCadence?
@@ -70,7 +83,8 @@ struct AccountBalance: Codable, Equatable {
     enum CodingKeys: String, CodingKey {
         case balance, availableCredit, creditLimit, statementBalance
         case interestRate, monthlyPayment, remainingPayments, escrowBalance
-        case nextDueDate, maturityDate, sourceStatus, source, cadence, asOf
+        case nextDueDate, maturityDate, changeAmount, changePercent, changeBasis
+        case sourceStatus, source, cadence, asOf
     }
 
     init(
@@ -84,6 +98,9 @@ struct AccountBalance: Codable, Equatable {
         escrowBalance: Double? = nil,
         nextDueDate: String? = nil,
         maturityDate: String? = nil,
+        changeAmount: Double? = nil,
+        changePercent: Double? = nil,
+        changeBasis: SnapshotChangeBasis? = nil,
         sourceStatus: String? = nil,
         source: SnapshotSourceKind? = nil,
         cadence: SnapshotCadence? = nil,
@@ -99,6 +116,9 @@ struct AccountBalance: Codable, Equatable {
         self.escrowBalance = escrowBalance
         self.nextDueDate = nextDueDate
         self.maturityDate = maturityDate
+        self.changeAmount = changeAmount
+        self.changePercent = changePercent
+        self.changeBasis = changeBasis
         self.sourceStatus = sourceStatus
         self.source = source
         self.cadence = cadence
@@ -117,6 +137,13 @@ struct AccountBalance: Codable, Equatable {
         escrowBalance = try container.decodeIfPresent(Double.self, forKey: .escrowBalance)
         nextDueDate = try container.decodeIfPresent(String.self, forKey: .nextDueDate)
         maturityDate = try container.decodeIfPresent(String.self, forKey: .maturityDate)
+        changeAmount = try container.decodeIfPresent(Double.self, forKey: .changeAmount)
+        changePercent = try container.decodeIfPresent(Double.self, forKey: .changePercent)
+        if let raw = try container.decodeIfPresent(String.self, forKey: .changeBasis) {
+            changeBasis = SnapshotChangeBasis(rawValue: raw)
+        } else {
+            changeBasis = nil
+        }
         sourceStatus = try container.decodeIfPresent(String.self, forKey: .sourceStatus)
         if let raw = try container.decodeIfPresent(String.self, forKey: .source) {
             source = SnapshotSourceKind(rawValue: raw)

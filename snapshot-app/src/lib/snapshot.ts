@@ -17,6 +17,7 @@ const loanAccounts = [
 ] as const;
 const sources = new Set(["connector", "plaid", "browser", "manual"]);
 const cadences = new Set(["live", "monthly"]);
+const changeBases = new Set(["day", "snapshot"]);
 const optionalSections = ["brokerage", "retirement", "creditCards", "loans"] as const;
 const forbidden = [
   "accountnumber",
@@ -90,12 +91,18 @@ function isBalance(value: unknown): value is Record<string, unknown> {
   if (!isOptionalNumber(balance.monthlyPayment)) return false;
   if (!isOptionalNumber(balance.remainingPayments)) return false;
   if (!isOptionalNumber(balance.escrowBalance)) return false;
+  // changeAmount is dollars. changePercent is percentage points (1.25 means +1.25%), not a decimal fraction.
+  if (!isOptionalNumber(balance.changeAmount)) return false;
+  if (!isOptionalNumber(balance.changePercent)) return false;
   if (!isOptionalString(balance.sourceStatus)) return false;
   if ("source" in balance && balance.source !== null && balance.source !== undefined) {
     if (typeof balance.source !== "string" || !sources.has(balance.source)) return false;
   }
   if ("cadence" in balance && balance.cadence !== null && balance.cadence !== undefined) {
     if (typeof balance.cadence !== "string" || !cadences.has(balance.cadence)) return false;
+  }
+  if ("changeBasis" in balance && balance.changeBasis !== null && balance.changeBasis !== undefined) {
+    if (typeof balance.changeBasis !== "string" || !changeBases.has(balance.changeBasis)) return false;
   }
   if ("asOf" in balance && balance.asOf !== null && balance.asOf !== undefined && !isIsoTimestamp(balance.asOf)) {
     return false;

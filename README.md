@@ -35,7 +35,7 @@ Optional monthly section (omit on live writes to preserve prior loans):
 
 - `loans` with required `cadence: "monthly"` and `updatedAt` (or `asOf`): `dollarBankMortgage`, `nbtSolarLoan`, `allyModelYLease`, `chaletLoan`
 
-Balance objects use numeric amounts. Optional fields include `sourceStatus`, `source` (`connector` | `plaid` | `browser` | `manual`), `availableCredit`, `creditLimit`, `statementBalance`, `interestRate`, `monthlyPayment`, `remainingPayments`, `escrowBalance`, `nextDueDate` (`YYYY-MM-DD`), `maturityDate` (`YYYY-MM-DD`), and per-account `asOf`. No account, routing, or full card numbers.
+Balance objects use numeric amounts. Optional fields include `sourceStatus`, `source` (`connector` | `plaid` | `browser` | `manual`), `availableCredit`, `creditLimit`, `statementBalance`, `interestRate`, `monthlyPayment`, `remainingPayments`, `escrowBalance`, `nextDueDate` (`YYYY-MM-DD`), `maturityDate` (`YYYY-MM-DD`), per-account `asOf`, and live change fields `changeAmount` (dollars), `changePercent` (percentage points: `1.25` means +1.25%, not `0.0125`), and `changeBasis` (`day` | `snapshot`). No account, routing, or full card numbers.
 
 `POST /api/snapshot` merges by section. A live write replaces banking and any live sections it includes, and keeps omitted `loans`. A loans-only monthly write replaces `loans` and keeps banking plus live optional sections. The hosted snapshot app must be republished before merge and the new fields are live.
 

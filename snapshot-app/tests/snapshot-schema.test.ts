@@ -163,3 +163,71 @@ test("rejects forbidden account numbers and non-numeric balances", () => {
     /numeric/,
   );
 });
+
+test("live balances accept changeAmount, changePercent, and changeBasis", () => {
+  const write = parseSnapshotWrite({
+    ...banking,
+    checking: {
+      balance: 10,
+      changeAmount: 1.25,
+      changePercent: 14.28,
+      changeBasis: "snapshot",
+      sourceStatus: "ok",
+    },
+    brokerage: {
+      stonks: {
+        balance: 100,
+        changeAmount: -2.5,
+        changePercent: -2.44,
+        changeBasis: "day",
+        sourceStatus: "ok",
+        source: "connector",
+      },
+    },
+    retirement: {
+      rothIra: {
+        balance: 200,
+        changeAmount: 3,
+        changePercent: 1.5,
+        changeBasis: "day",
+        sourceStatus: "ok",
+        source: "connector",
+      },
+    },
+    creditCards: {
+      capitalOneSavor: {
+        balance: 50,
+        changeAmount: 5,
+        changePercent: 11.11,
+        changeBasis: "snapshot",
+        sourceStatus: "ok",
+        source: "plaid",
+      },
+    },
+  });
+  assert.equal((write.snapshot.checking as { changeAmount: number }).changeAmount, 1.25);
+  assert.equal((write.snapshot.checking as { changePercent: number }).changePercent, 14.28);
+  assert.equal((write.snapshot.checking as { changeBasis: string }).changeBasis, "snapshot");
+  assert.equal((write.snapshot.brokerage?.stonks as { changeBasis: string }).changeBasis, "day");
+  assert.equal((write.snapshot.retirement?.rothIra as { changePercent: number }).changePercent, 1.5);
+  assert.equal((write.snapshot.creditCards?.capitalOneSavor as { changeAmount: number }).changeAmount, 5);
+});
+
+test("rejects invalid changeBasis and non-numeric change fields", () => {
+  assert.throws(
+    () =>
+      parseSnapshotWrite({
+        ...banking,
+        checking: { balance: 10, changeBasis: "week", sourceStatus: "ok" },
+      }),
+    /balance object/,
+  );
+  assert.throws(
+    () =>
+      parseSnapshotWrite({
+        ...banking,
+        savings: { balance: 20, changePercent: "1.5", sourceStatus: "ok" },
+      }),
+    /balance object/,
+  );
+});
