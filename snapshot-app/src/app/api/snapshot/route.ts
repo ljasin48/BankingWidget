@@ -1,5 +1,5 @@
 import { requireRead, requireWrite } from "@/lib/auth";
-import { parseSnapshot, readSnapshot, writeSnapshot } from "@/lib/snapshot";
+import { mergeSnapshot, parseSnapshotWrite, readSnapshot, writeSnapshot } from "@/lib/snapshot";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +17,7 @@ export async function POST(request: Request) {
   const denied = requireWrite(request);
   if (denied) return denied;
   const raw = await request.text();
-  if (raw.length > 32_000) {
+  if (raw.length > 64_000) {
     return Response.json({ error: "Snapshot body is too large." }, { status: 413 });
   }
   let body: unknown;
@@ -27,7 +27,9 @@ export async function POST(request: Request) {
     return Response.json({ error: "Snapshot body must be JSON." }, { status: 400 });
   }
   try {
-    const snapshot = parseSnapshot(body);
+    const write = parseSnapshotWrite(body);
+    const existing = await readSnapshot();
+    const snapshot = mergeSnapshot(existing, write);
     await writeSnapshot(snapshot);
     return Response.json({ ok: true, updatedAt: snapshot.updatedAt });
   } catch (error) {

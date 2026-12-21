@@ -7,7 +7,8 @@ export default function HomePage() {
       </h1>
       <p style={{ color: "#c5d2c5", lineHeight: 1.6 }}>
         Financial Advisor writes one snapshot here. The iPhone Banking app reads it with a
-        separate key. This page does not show checking, savings, Platinum, or transactions.
+        separate key. This page does not show checking, savings, Platinum, brokerage,
+        retirement, credit cards, loans, or transactions.
       </p>
       <ul style={{ color: "#c5d2c5", lineHeight: 1.8, paddingLeft: 20 }}>
         <li>

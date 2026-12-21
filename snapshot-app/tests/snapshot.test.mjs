@@ -50,6 +50,73 @@ test("Grok Build gate header is not the snapshot read key", async () => {
   assert.equal(response.status, 401);
 });
 
+test("banking-only write still stores checking, savings, and platinum", async () => {
+  const written = await fetch(`${base}/api/snapshot`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-snapshot-write-token": writeKey,
+    },
+    body: JSON.stringify(sample),
+  });
+  assert.equal(written.status, 200);
+
+  const read = await fetch(`${base}/api/snapshot`, {
+    headers: { "x-banking-read-token": readKey },
+  });
+  assert.equal(read.status, 200);
+  const body = await read.json();
+  assert.equal(body.checking.balance, 10);
+  assert.equal(body.savings.balance, 20);
+  assert.equal(body.platinum.balance, 3);
+  assert.equal(body.brokerage, undefined);
+});
+
+test("write then read brokerage balances", async () => {
+  const payload = {
+    ...sample,
+    brokerage: {
+      stonks: { balance: 11, sourceStatus: "ok" },
+      grokBot: { balance: 12, sourceStatus: "ok" },
+      fidelityHsa: { balance: 13, sourceStatus: "ok" },
+    },
+  };
+  const written = await fetch(`${base}/api/snapshot`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-snapshot-write-token": writeKey,
+    },
+    body: JSON.stringify(payload),
+  });
+  assert.equal(written.status, 200);
+
+  const read = await fetch(`${base}/api/snapshot`, {
+    headers: { "x-banking-read-token": readKey },
+  });
+  assert.equal(read.status, 200);
+  const body = await read.json();
+  assert.equal(body.checking.balance, 10);
+  assert.equal(body.brokerage.stonks.balance, 11);
+  assert.equal(body.brokerage.grokBot.balance, 12);
+  assert.equal(body.brokerage.fidelityHsa.balance, 13);
+});
+
+test("write rejects a non-numeric brokerage balance", async () => {
+  const response = await fetch(`${base}/api/snapshot`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-snapshot-write-token": writeKey,
+    },
+    body: JSON.stringify({
+      ...sample,
+      brokerage: { stonks: { balance: "11" } },
+    }),
+  });
+  assert.equal(response.status, 400);
+});
+
 test("write then read the snapshot", async () => {
   const written = await fetch(`${base}/api/snapshot`, {
     method: "POST",

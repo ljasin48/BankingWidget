@@ -6,7 +6,8 @@
     "dev": "next dev --port 43123",
     "build": "next build && node scripts/migrate.mjs",
     "start": "next start --port 43123",
-    "test": "node --test tests/snapshot.test.mjs"
+    "test": "node --test tests/snapshot.test.mjs",
+    "test:schema": "npx --yes tsx --test tests/snapshot-schema.test.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",
