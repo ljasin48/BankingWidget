@@ -2,7 +2,7 @@
 
 An iPhone home screen widget that displays banking details at a glance.
 
-The containing app is **Banking**. It stores the snapshot URL, Grok Build API key, and BANKING_READ in Keychain, caches the latest snapshot in an App Group, and the WidgetKit extension shows medium and large layouts. Snapshot requests send the Grok Build API key in `x-cursor-app-token` and BANKING_READ in `x-banking-read-token`.
+The containing app is **Banking**. It stores the snapshot URL, Grok Build API key, and BANKING_READ in Keychain, caches the latest snapshot in an App Group, and the WidgetKit extension shows the medium and large Banking widgets plus a large Brokerage widget. Snapshot requests send the Grok Build API key in `x-cursor-app-token` and BANKING_READ in `x-banking-read-token`.
 
 Banking polls the snapshot app in the background and when the app opens. The snapshot app reads the latest row from Postgres. Pull to refresh, and the widget refresh button, only fetch that snapshot. They do not trigger the Grok bot. The shortcut that already runs after the notification still asks the bot to write a newer snapshot, and Banking picks that snapshot up on the next fetch.
 
@@ -15,7 +15,29 @@ Both only read the snapshot. They do not trigger the Grok bot.
 
 ## Open
 
-Open `RobinhoodBanking.xcodeproj` in Xcode. Add the medium or large Banking widget from the Home Screen.
+Open `RobinhoodBanking.xcodeproj` in Xcode. Add the medium or large Banking widget, or the large Brokerage widget, from the Home Screen.
+
+### Snapshot JSON contract
+
+Required live banking fields on a live write:
+
+- `updatedAt` ISO-8601 UTC
+- `checking`, `savings`, `platinum` balance objects
+- `transactions` array (max 40)
+
+Optional live sections (omit to preserve the previously stored section):
+
+- `brokerage`: `stonks`, `grokBot`, `fidelityHsa`
+- `retirement` with `cadence: "live"`: `amazon401k`, `rothIra`, `traditionalIra`
+- `creditCards` with `cadence: "live"`: `lowesSynchrony`, `capitalOneQuicksilver`, `capitalOneSavor`, `capitalOneVentureX`
+
+Optional monthly section (omit on live writes to preserve prior loans):
+
+- `loans` with required `cadence: "monthly"` and `updatedAt` (or `asOf`): `dollarBankMortgage`, `nbtSolarLoan`, `allyModelYLease`, `chaletLoan`
+
+Balance objects use numeric amounts. Optional fields include `sourceStatus`, `source` (`connector` | `plaid` | `browser` | `manual`), `availableCredit`, `creditLimit`, `statementBalance`, `interestRate`, `monthlyPayment`, `remainingPayments`, `escrowBalance`, `nextDueDate` (`YYYY-MM-DD`), `maturityDate` (`YYYY-MM-DD`), and per-account `asOf`. No account, routing, or full card numbers.
+
+`POST /api/snapshot` merges by section. A live write replaces banking and any live sections it includes, and keeps omitted `loans`. A loans-only monthly write replaces `loans` and keeps banking plus live optional sections. The hosted snapshot app must be republished before merge and the new fields are live.
 
 ## First build
 

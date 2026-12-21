@@ -11,8 +11,18 @@ enum WidgetPreviewLaunch {
         switch arguments[index + 1] {
         case "medium": return .systemMedium
         case "large": return .systemLarge
+        case "brokerageLarge": return .systemLarge
         default: return nil
         }
+    }
+
+    static var isBrokerage: Bool {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: "-widgetPreview"),
+              arguments.indices.contains(index + 1) else {
+            return false
+        }
+        return arguments[index + 1] == "brokerageLarge"
     }
 
     static var valuesHidden: Bool {
@@ -54,17 +64,23 @@ struct WidgetPreviewHost: View {
             for: previewState(presentation),
             presentation: presentation
         ) ?? SampleSnapshot.make()
+        let brokerageMissing = WidgetPreviewLaunch.isBrokerage
+            && (snapshot.brokerage == nil || !(snapshot.brokerage?.missingAccounts.isEmpty ?? true))
         let entry = BankingEntry(
             date: Date(),
             snapshot: snapshot,
-            presentation: presentation,
+            presentation: brokerageMissing && presentation == .updated ? .missingSource : presentation,
             valuesHidden: WidgetPreviewLaunch.valuesHidden
         )
 
         ZStack {
             Color.black.ignoresSafeArea()
             Group {
-                if family == .systemLarge {
+                if WidgetPreviewLaunch.isBrokerage {
+                    LargeBrokerageWidgetView(entry: entry)
+                        .padding(16)
+                        .frame(width: 364, height: 382, alignment: .topLeading)
+                } else if family == .systemLarge {
                     LargeBankingWidgetView(entry: entry)
                         .padding(16)
                         .frame(width: 364, height: 382, alignment: .topLeading)
