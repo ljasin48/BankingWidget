@@ -25,6 +25,7 @@ struct ContentView: View {
         .onChange(of: scenePhase) { _, phase in
             guard WidgetPreviewLaunch.family == nil else { return }
             if phase == .active {
+                SnapshotCache.reloadAllWidgetTimelines()
                 SnapshotBackgroundRefresh.schedule()
                 guard store.isConfigured else { return }
                 store.reloadFromCache()

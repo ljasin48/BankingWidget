@@ -2,7 +2,7 @@
 
 An iPhone home screen widget that displays banking details at a glance.
 
-The containing app is **Banking**. It stores the snapshot URL, Grok Build API key, and BANKING_READ in Keychain, caches the latest snapshot in an App Group, and the WidgetKit extension shows the medium and large Banking widgets plus a large Brokerage widget. Snapshot requests send the Grok Build API key in `x-cursor-app-token` and BANKING_READ in `x-banking-read-token`.
+The containing app is **Banking**. It stores the snapshot URL, Grok Build API key, and BANKING_READ in Keychain, caches the latest snapshot in an App Group, and the WidgetKit extension shows the medium and large Banking widgets plus large Investments, Retirement, and Loans widgets. Each widget keeps its own eye-toggle hide state. Snapshot requests send the Grok Build API key in `x-cursor-app-token` and BANKING_READ in `x-banking-read-token`.
 
 Banking polls the snapshot app in the background and when the app opens. The snapshot app reads the latest row from Postgres. Pull to refresh, and the widget refresh button, only fetch that snapshot. They do not trigger the Grok bot. The shortcut that already runs after the notification still asks the bot to write a newer snapshot, and Banking picks that snapshot up on the next fetch.
 
@@ -15,7 +15,7 @@ Both only read the snapshot. They do not trigger the Grok bot.
 
 ## Open
 
-Open `RobinhoodBanking.xcodeproj` in Xcode. Add the medium or large Banking widget, or the large Brokerage widget, from the Home Screen.
+Open `RobinhoodBanking.xcodeproj` in Xcode. Add the medium or large Banking widget, or the large Investments, Retirement, or Loans widget, from the Home Screen. The Loans widget shows monthly loan balances plus live MyLowe's Card (`creditCards.lowesSynchrony`).
 
 ### Snapshot JSON contract
 

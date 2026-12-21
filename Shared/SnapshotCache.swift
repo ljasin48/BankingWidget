@@ -4,11 +4,28 @@ import WidgetKit
 enum SnapshotCache {
     static let appGroupID = "group.com.loganjasin.RobinhoodBanking"
     static let storageKey = "banking.snapshot.cache"
-    static let valuesHiddenKey = "banking.values.hidden"
+    static let valuesHiddenKeyPrefix = "banking.values.hidden."
     static let refreshingStartedKey = "banking.refreshing.startedAt"
 
+    /// Must match each `Widget` struct's `kind` string exactly.
+    static let bankingWidgetKind = "BankingWidget"
+    static let brokerageWidgetKind = "BrokerageWidget"
+    static let retirementWidgetKind = "RetirementWidget"
+    static let loansWidgetKind = "LoansWidget"
+
+    static let widgetKinds = [
+        bankingWidgetKind,
+        brokerageWidgetKind,
+        retirementWidgetKind,
+        loansWidgetKind,
+    ]
+
+    /// App Group defaults only — never fall back to `.standard`.
     static var defaults: UserDefaults {
-        UserDefaults(suiteName: appGroupID) ?? .standard
+        guard let suite = UserDefaults(suiteName: appGroupID) else {
+            preconditionFailure("App Group \(appGroupID) is unavailable; check entitlements.")
+        }
+        return suite
     }
 
     static func load() -> CachedBankingState {
@@ -30,20 +47,40 @@ enum SnapshotCache {
             defaults.removeObject(forKey: storageKey)
         }
         if reloadWidgets {
-            WidgetCenter.shared.reloadAllTimelines()
+            reloadAllWidgetTimelines()
         }
     }
 
-    static var valuesHidden: Bool {
-        defaults.bool(forKey: valuesHiddenKey)
+    private static func valuesHiddenKey(for kind: String) -> String {
+        valuesHiddenKeyPrefix + kind
     }
 
-    static func setValuesHidden(_ hidden: Bool) {
-        defaults.set(hidden, forKey: valuesHiddenKey)
+    /// Per-widget hide state. Banking / Investments / Retirement / Loans are independent.
+    static func valuesHidden(for kind: String) -> Bool {
+        defaults.bool(forKey: valuesHiddenKey(for: kind))
     }
 
-    static func toggleValuesHidden() {
-        setValuesHidden(!valuesHidden)
+    static func setValuesHidden(_ hidden: Bool, for kind: String) {
+        defaults.set(hidden, forKey: valuesHiddenKey(for: kind))
+        defaults.synchronize()
+    }
+
+    static func toggleValuesHidden(for kind: String) {
+        setValuesHidden(!valuesHidden(for: kind), for: kind)
+    }
+
+    /// Reload only one widget kind (used by the per-widget eye toggle).
+    static func reloadWidgetTimeline(ofKind kind: String) {
+        WidgetCenter.shared.reloadTimelines(ofKind: kind)
+    }
+
+    /// Reload every Banking home-screen widget (snapshot data updates only).
+    static func reloadAllWidgetTimelines() {
+        let center = WidgetCenter.shared
+        for kind in widgetKinds {
+            center.reloadTimelines(ofKind: kind)
+        }
+        center.reloadAllTimelines()
     }
 
     static var isRefreshing: Bool {

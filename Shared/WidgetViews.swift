@@ -28,7 +28,7 @@ struct WidgetHeader: View {
 
             HStack {
                 Spacer()
-                Button(intent: ToggleAccountValuesIntent()) {
+                Button(intent: ToggleAccountValuesIntent(widgetKind: SnapshotCache.bankingWidgetKind)) {
                     Image(systemName: valuesHidden ? "eye.slash" : "eye")
                         .font(.title3.weight(.semibold))
                         .foregroundStyle(BankingTheme.secondary)

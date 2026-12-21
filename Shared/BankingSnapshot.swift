@@ -244,11 +244,28 @@ enum RetirementAccount: String, Codable, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// Accounts shown on the large Retirement widget.
+    static var widgetAccounts: [RetirementAccount] { [.amazon401k, .rothIra] }
+
     var displayName: String {
         switch self {
-        case .amazon401k: "Amazon 401(k)"
+        case .amazon401k: "Amazon 401k"
         case .rothIra: "Roth IRA"
         case .traditionalIra: "Traditional IRA"
+        }
+    }
+
+    var institutionLabel: String {
+        switch self {
+        case .amazon401k: "Fidelity"
+        case .rothIra, .traditionalIra: "Robinhood"
+        }
+    }
+
+    var logoAssetName: String {
+        switch self {
+        case .amazon401k: "FidelityLogo"
+        case .rothIra, .traditionalIra: "BankingFeather"
         }
     }
 }
@@ -327,6 +344,16 @@ struct RetirementBalances: Codable, Equatable {
         case .rothIra: rothIra
         case .traditionalIra: traditionalIra
         }
+    }
+
+    static let missing = RetirementBalances(
+        amazon401k: AccountBalance(balance: nil, sourceStatus: "missing"),
+        rothIra: AccountBalance(balance: nil, sourceStatus: "missing"),
+        traditionalIra: AccountBalance(balance: nil, sourceStatus: "missing")
+    )
+
+    var missingWidgetAccounts: [RetirementAccount] {
+        RetirementAccount.widgetAccounts.filter { balance(for: $0).isMissing }
     }
 }
 
@@ -441,12 +468,51 @@ enum LoanAccount: String, Codable, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// Accounts shown on the large Loans widget, in display order.
+    static var widgetAccounts: [LoanAccount] {
+        [.dollarBankMortgage, .allyModelYLease, .nbtSolarLoan, .chaletLoan]
+    }
+
     var displayName: String {
         switch self {
-        case .dollarBankMortgage: "Dollar Bank Mortgage"
-        case .nbtSolarLoan: "NBT Solar Loan"
-        case .allyModelYLease: "Ally Model Y Lease"
+        case .dollarBankMortgage: "Mortgage"
+        case .nbtSolarLoan: "Solar Loan"
+        case .allyModelYLease: "Ally Auto"
         case .chaletLoan: "Chalet Loan"
+        }
+    }
+
+    var institutionLabel: String {
+        switch self {
+        case .dollarBankMortgage: "Dollar Bank"
+        case .nbtSolarLoan: "NBT Bank"
+        case .allyModelYLease: "Ally"
+        case .chaletLoan: "Personal"
+        }
+    }
+
+    /// Asset catalog name when a real logo is available.
+    var logoAssetName: String? {
+        switch self {
+        case .dollarBankMortgage: "DollarBankLogo"
+        case .allyModelYLease: "AllyLogo"
+        case .nbtSolarLoan, .chaletLoan: nil
+        }
+    }
+
+    /// SF Symbol used when no logo asset is available (NBT solar).
+    var systemImageName: String? {
+        switch self {
+        case .nbtSolarLoan: "sun.max.fill"
+        case .chaletLoan, .dollarBankMortgage, .allyModelYLease: nil
+        }
+    }
+
+    /// Emoji icon when neither logo asset nor SF Symbol applies (Chalet house).
+    var emojiIcon: String? {
+        switch self {
+        case .chaletLoan: "🏠"
+        case .dollarBankMortgage, .nbtSolarLoan, .allyModelYLease: nil
         }
     }
 }
@@ -533,6 +599,19 @@ struct LoanBalances: Codable, Equatable {
         case .allyModelYLease: allyModelYLease
         case .chaletLoan: chaletLoan
         }
+    }
+
+    static let missing = LoanBalances(
+        cadence: .monthly,
+        updatedAt: Date(timeIntervalSince1970: 0),
+        dollarBankMortgage: AccountBalance(balance: nil, sourceStatus: "missing"),
+        nbtSolarLoan: AccountBalance(balance: nil, sourceStatus: "missing"),
+        allyModelYLease: AccountBalance(balance: nil, sourceStatus: "missing"),
+        chaletLoan: AccountBalance(balance: nil, sourceStatus: "missing")
+    )
+
+    var missingWidgetAccounts: [LoanAccount] {
+        LoanAccount.widgetAccounts.filter { balance(for: $0).isMissing }
     }
 }
 
@@ -657,6 +736,14 @@ struct BankingSnapshot: Codable, Equatable {
 
     func loanBalance(for account: LoanAccount) -> AccountBalance {
         loans?.balance(for: account) ?? AccountBalance(balance: nil, sourceStatus: "missing")
+    }
+
+    /// True when any row on the large Loans widget is missing (loans + MyLowe's Card).
+    var hasMissingLoansWidgetBalances: Bool {
+        if loans == nil || !(loans?.missingWidgetAccounts.isEmpty ?? true) {
+            return true
+        }
+        return creditCardBalance(for: .lowesSynchrony).isMissing
     }
 
     func balance(for account: BankingAccount) -> AccountBalance {

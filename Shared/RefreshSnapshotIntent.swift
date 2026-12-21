@@ -10,10 +10,10 @@ struct RefreshSnapshotIntent: AppIntent {
             return .result()
         }
         SnapshotCache.setRefreshing(true)
-        WidgetCenter.shared.reloadAllTimelines()
+        SnapshotCache.reloadAllWidgetTimelines()
         await SnapshotRefresher.refresh()
         SnapshotCache.setRefreshing(false)
-        WidgetCenter.shared.reloadAllTimelines()
+        SnapshotCache.reloadAllWidgetTimelines()
         return .result()
     }
 }

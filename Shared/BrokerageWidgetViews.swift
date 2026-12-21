@@ -7,14 +7,21 @@ struct BrokerageWidgetHeader: View {
 
     var body: some View {
         ZStack {
-            Text("Investments")
-                .font(.headline)
-                .foregroundStyle(BankingTheme.text)
-                .frame(maxWidth: .infinity)
+            HStack(spacing: 8) {
+                Image(systemName: "chart.line.uptrend.xyaxis")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(BankingTheme.text)
+                    .frame(width: 17, height: 21)
+                    .accessibilityHidden(true)
+                Text("Investments")
+                    .font(.headline)
+                    .foregroundStyle(BankingTheme.text)
+            }
+            .frame(maxWidth: .infinity)
 
             HStack {
                 Spacer()
-                Button(intent: ToggleAccountValuesIntent()) {
+                Button(intent: ToggleAccountValuesIntent(widgetKind: SnapshotCache.brokerageWidgetKind)) {
                     Image(systemName: valuesHidden ? "eye.slash" : "eye")
                         .font(.title3.weight(.semibold))
                         .foregroundStyle(BankingTheme.secondary)
@@ -58,6 +65,9 @@ struct LargeBrokerageWidgetView: View {
     private func accountSection(_ account: BrokerageAccount) -> some View {
         let balance = entry.snapshot?.brokerageBalance(for: account)
         let missing = balance?.isMissing ?? true
+        let changeAmount = balance?.changeAmount
+        let changePercent = balance?.changePercent
+        let showsChange = !missing && changeAmount != nil && changePercent != nil
         return VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .center, spacing: 8) {
                 Image(account.logoAssetName)
@@ -74,8 +84,21 @@ struct LargeBrokerageWidgetView: View {
                         .font(.headline)
                         .foregroundStyle(BankingTheme.danger)
                 } else if let value = balance?.balance {
-                    Text(SnapshotFormatting.currency(value, hidden: entry.valuesHidden))
-                        .font(.headline)
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text(SnapshotFormatting.currency(value, hidden: entry.valuesHidden))
+                            .font(.headline)
+                        if showsChange, let changeAmount, let changePercent {
+                            Text(
+                                SnapshotFormatting.balanceChange(
+                                    amount: changeAmount,
+                                    percent: changePercent,
+                                    hidden: entry.valuesHidden
+                                )
+                            )
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(changeColor(for: changeAmount))
+                        }
+                    }
                 }
             }
             Text(missing ? "Source missing" : account.institutionLabel)
@@ -83,6 +106,12 @@ struct LargeBrokerageWidgetView: View {
                 .foregroundStyle(BankingTheme.tertiary)
                 .padding(.leading, 28)
         }
+    }
+
+    private func changeColor(for amount: Double) -> Color {
+        if amount > 0 { return BankingTheme.green }
+        if amount < 0 { return BankingTheme.danger }
+        return BankingTheme.secondary
     }
 
     private var largeFooter: String {

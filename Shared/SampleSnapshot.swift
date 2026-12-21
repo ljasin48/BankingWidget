@@ -40,6 +40,8 @@ enum SampleSnapshot {
                 : AccountBalance(balance: 412.18, availableCredit: 4587.82, sourceStatus: "ok"),
             transactions: missingPlatinum ? transactions.filter { $0.account != .platinum } : transactions,
             brokerage: BrokerageBalances.missing,
+            retirement: RetirementBalances.missing,
+            loans: LoanBalances.missing,
             status: missingPlatinum ? "partial" : "ok",
             error: missingPlatinum ? "Platinum source was missing." : nil
         )

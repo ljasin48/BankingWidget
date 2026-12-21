@@ -28,6 +28,23 @@ enum SnapshotFormatting {
         hidden ? maskedValue : signedCurrency(value)
     }
 
+    /// Formats a live balance delta as `+$100.00 (1.00%)`.
+    /// `percent` is percentage points (`1.25` → `1.25%`), not a decimal fraction.
+    static func balanceChange(amount: Double, percent: Double) -> String {
+        let amountText = signedCurrency(amount)
+        let percentText: String
+        if percent < 0 {
+            percentText = String(format: "-%.2f%%", abs(percent))
+        } else {
+            percentText = String(format: "%.2f%%", percent)
+        }
+        return "\(amountText) (\(percentText))"
+    }
+
+    static func balanceChange(amount: Double, percent: Double, hidden: Bool) -> String {
+        hidden ? maskedValue : balanceChange(amount: amount, percent: percent)
+    }
+
     static func transactionDate(_ date: Date, now: Date = Date()) -> String {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = newYork

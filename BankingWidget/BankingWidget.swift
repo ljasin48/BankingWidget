@@ -3,7 +3,7 @@ import WidgetKit
 
 struct BankingProvider: TimelineProvider {
     func placeholder(in context: Context) -> BankingEntry {
-        BankingEntry(date: Date(), snapshot: SampleSnapshot.make(), presentation: .updated, valuesHidden: SnapshotCache.valuesHidden)
+        BankingEntry(date: Date(), snapshot: SampleSnapshot.make(), presentation: .updated, valuesHidden: SnapshotCache.valuesHidden(for: SnapshotCache.bankingWidgetKind))
     }
 
     func getSnapshot(in context: Context, completion: @escaping (BankingEntry) -> Void) {
@@ -11,14 +11,11 @@ struct BankingProvider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<BankingEntry>) -> Void) {
-        Task {
-            if KeychainStore.isConfigured {
-                await SnapshotSync.fetchAndCache()
-            }
-            let entry = currentEntry()
-            let next = Calendar.current.date(byAdding: .minute, value: 15, to: Date()) ?? Date().addingTimeInterval(900)
-            completion(Timeline(entries: [entry], policy: .after(next)))
-        }
+        // Read App Group cache immediately (including valuesHidden). Network fetch
+        // stays on the app / refresh-button paths so a toggle cannot stall or loop.
+        let entry = currentEntry()
+        let next = Calendar.current.date(byAdding: .minute, value: 15, to: Date()) ?? Date().addingTimeInterval(900)
+        completion(Timeline(entries: [entry], policy: .after(next)))
     }
 
     private func currentEntry() -> BankingEntry {
@@ -30,13 +27,13 @@ struct BankingProvider: TimelineProvider {
             date: Date(),
             snapshot: snapshot ?? SampleSnapshot.make(),
             presentation: presentation == .setup ? .updated : presentation,
-            valuesHidden: SnapshotCache.valuesHidden
+            valuesHidden: SnapshotCache.valuesHidden(for: SnapshotCache.bankingWidgetKind)
         )
     }
 }
 
 struct BankingWidget: Widget {
-    let kind = "BankingWidget"
+    let kind = SnapshotCache.bankingWidgetKind
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: BankingProvider()) { entry in
