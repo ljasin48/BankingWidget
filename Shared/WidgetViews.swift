@@ -200,6 +200,12 @@ struct LargeBankingWidgetView: View {
                     .foregroundStyle(BankingTheme.tertiary)
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
+            if account == .platinum, !missing, let pendingTotal = entry.snapshot?.pendingTransactionTotal(for: .platinum) {
+                Text("\(SnapshotFormatting.signedCurrency(pendingTotal, hidden: entry.valuesHidden)) pending")
+                    .font(.caption2)
+                    .foregroundStyle(BankingTheme.tertiary)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
             if missing {
                 Text(account == .platinum ? "source error" : "Source missing")
                     .font(.caption)

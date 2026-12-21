@@ -150,6 +150,17 @@ struct BankingSnapshot: Codable, Equatable {
             .first
     }
 
+    /// Sum of pending transaction amounts already stored on this snapshot.
+    /// Returns nil when the account source is missing so the UI does not invent a total.
+    func pendingTransactionTotal(for account: BankingAccount) -> Double? {
+        if balance(for: account).isMissing {
+            return nil
+        }
+        return transactions
+            .filter { $0.account == account && $0.pending }
+            .reduce(0) { $0 + $1.amount }
+    }
+
     var missingAccounts: [BankingAccount] {
         BankingAccount.allCases.filter { balance(for: $0).isMissing }
     }

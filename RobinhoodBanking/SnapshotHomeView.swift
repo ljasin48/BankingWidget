@@ -161,6 +161,11 @@ struct SnapshotHomeView: View {
                             .font(.caption)
                             .foregroundStyle(BankingTheme.secondary)
                     }
+                    if account == .platinum, let pendingTotal = store.snapshot?.pendingTransactionTotal(for: .platinum) {
+                        Text("\(SnapshotFormatting.signedCurrency(pendingTotal)) pending")
+                            .font(.caption)
+                            .foregroundStyle(BankingTheme.secondary)
+                    }
                 }
             }
         }
