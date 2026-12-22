@@ -15,8 +15,9 @@ struct RobinhoodBankingApp: App {
                 .environmentObject(store)
                 .preferredColorScheme(.dark)
                 .onOpenURL { url in
-                    guard url.scheme == "robinhoodbanking" else { return }
-                    Task { await store.fetchLatest() }
+                    ExternalAppOpener.handleBankingURL(url) {
+                        await store.fetchLatest()
+                    }
                 }
         }
     }

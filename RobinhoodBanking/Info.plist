@@ -23,6 +23,12 @@
 	<array>
 		<string>fetch</string>
 	</array>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>robinhood</string>
+		<string>fidelity</string>
+		<string>venmo</string>
+	</array>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>

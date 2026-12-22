@@ -48,7 +48,10 @@ struct LargeBrokerageWidgetView: View {
                 .padding(.bottom, 10)
 
             ForEach(BrokerageAccount.allCases) { account in
-                accountSection(account)
+                Link(destination: account.openHopURL) {
+                    accountSection(account)
+                        .contentShape(Rectangle())
+                }
                 if account != .fidelityHsa {
                     Rectangle()
                         .fill(BankingTheme.divider)

@@ -73,9 +73,18 @@ struct MediumBankingWidgetView: View {
         VStack(alignment: .leading, spacing: 10) {
             WidgetHeader(valuesHidden: entry.valuesHidden)
             HStack(alignment: .top, spacing: 8) {
-                mediumColumn(.checking)
-                mediumColumn(.savings)
-                mediumColumn(.platinum)
+                Link(destination: BankingAccount.checking.openHopURL) {
+                    mediumColumn(.checking)
+                        .contentShape(Rectangle())
+                }
+                Link(destination: BankingAccount.savings.openHopURL) {
+                    mediumColumn(.savings)
+                        .contentShape(Rectangle())
+                }
+                Link(destination: BankingAccount.platinum.openHopURL) {
+                    mediumColumn(.platinum)
+                        .contentShape(Rectangle())
+                }
             }
             Spacer(minLength: 0)
             WidgetFooter(text: mediumFooter, color: footerColor)
@@ -157,7 +166,10 @@ struct LargeBankingWidgetView: View {
                 .padding(.bottom, 10)
 
             ForEach(largeAccounts, id: \.self) { account in
-                accountSection(account)
+                Link(destination: account.openHopURL) {
+                    accountSection(account)
+                        .contentShape(Rectangle())
+                }
                 if account != .platinum {
                     Rectangle()
                         .fill(BankingTheme.divider)

@@ -13,6 +13,23 @@ A shortcut can also ask Banking to fetch immediately, after the bot has written:
 
 Both only read the snapshot. They do not trigger the Grok bot.
 
+### Open apps from widget rows
+
+Tapping a balance row on the Banking, Investments, Retirement, or Loans widget opens Banking with `robinhoodbanking://open?app=<id>`, then Banking forwards to the matching app (or an HTTPS page if the app is not installed / has no known scheme). WidgetKit always activates Banking first, so there is a brief hop.
+
+| `app` id | Used by | Preferred | Fallback |
+| --- | --- | --- | --- |
+| `robinhood` | Banking accounts, Stonks, Grok Bot, Roth IRA | `robinhood://` | https://robinhood.com/ |
+| `fidelity` | HSA | `fidelity://` | https://www.fidelity.com/ |
+| `fidelityNetBenefits` | Amazon 401k | `fidelity://` | https://nb.fidelity.com/ |
+| `dollarBank` | Mortgage | — | https://www.dollarbank.com/ |
+| `ally` | Ally Auto | — | https://www.ally.com/auto/ |
+| `nbt` | Solar Loan | — | https://www.nbt.bank/ |
+| `venmo` | Chalet Loan | `venmo://` | https://venmo.com/ |
+| `synchronyLowes` | MyLowe's Card | — | https://www.synchrony.com/partner/lowes |
+
+Eye toggle and refresh stay as App Intents and do not open other apps.
+
 ## Open
 
 Open `RobinhoodBanking.xcodeproj` in Xcode. Add the medium or large Banking widget, or the large Investments, Retirement, or Loans widget, from the Home Screen. The Loans widget shows monthly loan balances plus live MyLowe's Card (`creditCards.lowesSynchrony`).

@@ -48,7 +48,10 @@ struct LargeRetirementWidgetView: View {
                 .padding(.bottom, 10)
 
             ForEach(RetirementAccount.widgetAccounts) { account in
-                accountSection(account)
+                Link(destination: account.openHopURL) {
+                    accountSection(account)
+                        .contentShape(Rectangle())
+                }
                 if account != .rothIra {
                     Rectangle()
                         .fill(BankingTheme.divider)

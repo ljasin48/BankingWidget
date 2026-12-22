@@ -113,7 +113,10 @@ struct LargeLoansWidgetView: View {
                 .padding(.bottom, 10)
 
             ForEach(LoansWidgetRow.all) { row in
-                accountSection(row)
+                Link(destination: row.openHopURL) {
+                    accountSection(row)
+                        .contentShape(Rectangle())
+                }
                 if row != .lowesCard {
                     Rectangle()
                         .fill(BankingTheme.divider)
