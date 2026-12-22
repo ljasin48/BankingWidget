@@ -71,7 +71,7 @@ struct LargeRetirementWidgetView: View {
         let changeAmount = balance?.changeAmount
         let changePercent = balance?.changePercent
         let showsChange = !missing && changeAmount != nil && changePercent != nil
-        return VStack(alignment: .leading, spacing: 6) {
+        return VStack(alignment: .leading, spacing: 2) {
             HStack(alignment: .center, spacing: 8) {
                 Image(account.logoAssetName)
                     .resizable()
@@ -87,27 +87,28 @@ struct LargeRetirementWidgetView: View {
                         .font(.headline)
                         .foregroundStyle(BankingTheme.danger)
                 } else if let value = balance?.balance {
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text(SnapshotFormatting.currency(value, hidden: entry.valuesHidden))
-                            .font(.headline)
-                        if showsChange, let changeAmount, let changePercent {
-                            Text(
-                                SnapshotFormatting.balanceChange(
-                                    amount: changeAmount,
-                                    percent: changePercent,
-                                    hidden: entry.valuesHidden
-                                )
-                            )
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(changeColor(for: changeAmount))
-                        }
-                    }
+                    Text(SnapshotFormatting.currency(value, hidden: entry.valuesHidden))
+                        .font(.headline)
                 }
             }
-            Text(missing ? "Source missing" : account.institutionLabel)
-                .font(.caption)
-                .foregroundStyle(BankingTheme.tertiary)
-                .padding(.leading, 28)
+            HStack(alignment: .center, spacing: 8) {
+                Text(missing ? "Source missing" : account.institutionLabel)
+                    .font(.caption)
+                    .foregroundStyle(BankingTheme.tertiary)
+                    .padding(.leading, 28)
+                Spacer()
+                if showsChange, let changeAmount, let changePercent {
+                    Text(
+                        SnapshotFormatting.balanceChange(
+                            amount: changeAmount,
+                            percent: changePercent,
+                            hidden: entry.valuesHidden
+                        )
+                    )
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(changeColor(for: changeAmount))
+                }
+            }
         }
     }
 
