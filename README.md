@@ -19,14 +19,18 @@ Tapping a balance row on the Banking, Investments, Retirement, or Loans widget o
 
 | `app` id | Used by | Preferred | Fallback |
 | --- | --- | --- | --- |
-| `robinhood` | Banking accounts, Stonks, Grok Bot, Roth IRA | `robinhood://` | https://robinhood.com/ |
-| `fidelity` | HSA | `fidelity://` | https://www.fidelity.com/ |
-| `fidelityNetBenefits` | Amazon 401k | `fidelity://` | https://nb.fidelity.com/ |
-| `dollarBank` | Mortgage | — | https://www.dollarbank.com/ |
-| `ally` | Ally Auto | — | https://www.ally.com/auto/ |
-| `nbt` | Solar Loan | — | https://www.nbt.bank/ |
+| `robinhoodBanking` | Checking, Savings | Robinhood Banking app via universal link https://robinhood.com/banking/app | same URL in Safari |
+| `robinhoodCreditCard` | Platinum Card | Robinhood Banking app via universal link https://robinhood.com/creditcard/app | same URL in Safari |
+| `robinhood` | Stonks, Grok Bot, Roth IRA, Traditional IRA | `robinhood://` | https://robinhood.com/ |
+| `fidelity` | HSA | `fidelity://home` | https://www.fidelity.com/ |
+| `fidelityNetBenefits` | Amazon 401k | `fidelity://home` | https://nb.fidelity.com/ |
+| `dollarBank` | Mortgage | `dollarbankmobile://` | https://www.dollarbank.com/ |
+| `ally` | Ally Auto | `ally://` | https://www.ally.com/auto/ |
+| `nbt` | Solar Loan | `com.nbtbank.ACIMobile://` | https://www.nbt.bank/ |
 | `venmo` | Chalet Loan | `venmo://` | https://venmo.com/ |
-| `synchronyLowes` | MyLowe's Card | — | https://www.synchrony.com/partner/lowes |
+| `synchronyLowes` | MyLowe's Card | `mysynchrony://` (MySynchrony) | https://www.synchrony.com/partner/lowes |
+
+Banking tries the preferred URL first and opens the fallback only if iOS reports the open failed. It does not gate on `canOpenURL`, which is deprecated in iOS 27.
 
 Eye toggle and refresh stay as App Intents and do not open other apps.
 

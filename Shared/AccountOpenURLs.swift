@@ -5,6 +5,8 @@ import Foundation
 /// scheme (if installed) or the HTTPS fallback.
 enum AccountOpenTarget: String, CaseIterable, Identifiable {
     case robinhood
+    case robinhoodBanking
+    case robinhoodCreditCard
     case fidelity
     case fidelityNetBenefits
     case dollarBank
@@ -45,10 +47,32 @@ enum AccountOpenURLs {
         case .robinhood:
             return URL(string: "robinhood://")
         case .fidelity, .fidelityNetBenefits:
-            return URL(string: "fidelity://")
+            // Bare `fidelity://` cold-launches the app to a blank screen.
+            return URL(string: "fidelity://home")
         case .venmo:
             return URL(string: "venmo://")
-        case .dollarBank, .ally, .nbt, .synchronyLowes:
+        case .dollarBank:
+            return URL(string: "dollarbankmobile://")
+        case .ally:
+            return URL(string: "ally://")
+        case .nbt:
+            return URL(string: "com.nbtbank.ACIMobile://")
+        case .synchronyLowes:
+            return URL(string: "mysynchrony://")
+        case .robinhoodBanking, .robinhoodCreditCard:
+            return nil
+        }
+    }
+
+    /// Universal links claimed by an app in its domain's apple-app-site-association.
+    /// Robinhood Banking (`com.robinhood.release.Money`) has no public custom scheme.
+    static func universalLinkURL(for target: AccountOpenTarget) -> URL? {
+        switch target {
+        case .robinhoodBanking:
+            return URL(string: "https://robinhood.com/banking/app")
+        case .robinhoodCreditCard:
+            return URL(string: "https://robinhood.com/creditcard/app")
+        default:
             return nil
         }
     }
@@ -57,6 +81,10 @@ enum AccountOpenURLs {
         switch target {
         case .robinhood:
             return URL(string: "https://robinhood.com/")!
+        case .robinhoodBanking:
+            return URL(string: "https://robinhood.com/banking/app")!
+        case .robinhoodCreditCard:
+            return URL(string: "https://robinhood.com/creditcard/app")!
         case .fidelity:
             return URL(string: "https://www.fidelity.com/")!
         case .fidelityNetBenefits:
@@ -76,7 +104,12 @@ enum AccountOpenURLs {
 }
 
 extension BankingAccount {
-    var openTarget: AccountOpenTarget { .robinhood }
+    var openTarget: AccountOpenTarget {
+        switch self {
+        case .checking, .savings: .robinhoodBanking
+        case .platinum: .robinhoodCreditCard
+        }
+    }
     var openHopURL: URL { AccountOpenURLs.hopURL(for: openTarget) }
 }
 
