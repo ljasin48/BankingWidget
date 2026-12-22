@@ -12,8 +12,8 @@ struct SettingsView: View {
         NavigationStack {
             List {
                 Section("Snapshot") {
-                    LabeledContent("Configured", value: store.isConfigured ? "Yes" : "Sample data")
-                    LabeledContent("Cache", value: store.cache.usingSampleData ? "Sample" : "Fetched")
+                    LabeledContent("Configured", value: store.isConfigured ? "Yes" : "No")
+                    LabeledContent("Cache", value: store.cache.displaySnapshot == nil ? "Empty" : "Fetched")
                     TextField("Snapshot app URL", text: $url)
                         .textInputAutocapitalization(.never)
                         .keyboardType(.URL)
@@ -44,20 +44,6 @@ struct SettingsView: View {
                             .font(.footnote)
                             .foregroundStyle(.red)
                     }
-                    Button("Reload sample snapshot") {
-                        store.useSampleSnapshot()
-                    }
-                }
-
-                Section("Preview states") {
-                    Picker("Widget and app state", selection: previewBinding) {
-                        ForEach(SnapshotPreviewState.allCases) { state in
-                            Text(state.title).tag(state)
-                        }
-                    }
-                    Text("Automatic uses the cached snapshot, network, and last fetch result. The other choices are for first-build review.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
                 }
             }
             .navigationTitle("Settings")
@@ -68,12 +54,5 @@ struct SettingsView: View {
             }
         }
         .preferredColorScheme(.dark)
-    }
-
-    private var previewBinding: Binding<SnapshotPreviewState> {
-        Binding(
-            get: { store.cache.previewState },
-            set: { store.setPreviewState($0) }
-        )
     }
 }

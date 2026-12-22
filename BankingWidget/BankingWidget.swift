@@ -3,7 +3,7 @@ import WidgetKit
 
 struct BankingProvider: TimelineProvider {
     func placeholder(in context: Context) -> BankingEntry {
-        BankingEntry(date: Date(), snapshot: SampleSnapshot.make(), presentation: .updated, valuesHidden: SnapshotCache.valuesHidden(for: SnapshotCache.bankingWidgetKind))
+        BankingEntry(date: Date(), snapshot: nil, presentation: .setup, valuesHidden: SnapshotCache.valuesHidden(for: SnapshotCache.bankingWidgetKind))
     }
 
     func getSnapshot(in context: Context, completion: @escaping (BankingEntry) -> Void) {
@@ -19,14 +19,13 @@ struct BankingProvider: TimelineProvider {
     }
 
     private func currentEntry() -> BankingEntry {
-        SnapshotCache.seedSampleIfNeeded()
         let state = SnapshotCache.load()
         let presentation = SnapshotPresentationResolver.presentation(for: state, isRefreshing: SnapshotCache.isRefreshing)
         let snapshot = SnapshotPresentationResolver.displaySnapshot(for: state, presentation: presentation)
         return BankingEntry(
             date: Date(),
-            snapshot: snapshot ?? SampleSnapshot.make(),
-            presentation: presentation == .setup ? .updated : presentation,
+            snapshot: snapshot,
+            presentation: presentation,
             valuesHidden: SnapshotCache.valuesHidden(for: SnapshotCache.bankingWidgetKind)
         )
     }
@@ -60,16 +59,4 @@ struct BankingWidgetEntryView: View {
             MediumBankingWidgetView(entry: entry)
         }
     }
-}
-
-#Preview(as: .systemLarge) {
-    BankingWidget()
-} timeline: {
-    BankingEntry(date: .now, snapshot: SampleSnapshot.make(), presentation: .updated, valuesHidden: false)
-}
-
-#Preview(as: .systemMedium) {
-    BankingWidget()
-} timeline: {
-    BankingEntry(date: .now, snapshot: SampleSnapshot.make(), presentation: .updated, valuesHidden: false)
 }

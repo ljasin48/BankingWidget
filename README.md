@@ -62,7 +62,7 @@ Balance objects use numeric amounts. Optional fields include `sourceStatus`, `so
 
 ## First build
 
-This version can run on sample snapshot data. Do not commit real API keys, account numbers, routing numbers, or full card numbers.
+The app needs a snapshot URL, Grok Build API key, and BANKING_READ before it can load balances. Do not commit real API keys, account numbers, routing numbers, or full card numbers.
 
 ## Snapshot app
 

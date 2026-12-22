@@ -790,43 +790,17 @@ struct CachedBankingState: Codable, Equatable {
     var lastFetchError: String?
     var lastFetchFailedAt: Date?
     var lastFetchWasOffline: Bool
-    var usingSampleData: Bool
-    var previewState: SnapshotPreviewState
 
     static let empty = CachedBankingState(
         snapshot: nil,
         lastGoodSnapshot: nil,
         lastFetchError: nil,
         lastFetchFailedAt: nil,
-        lastFetchWasOffline: false,
-        usingSampleData: false,
-        previewState: .automatic
+        lastFetchWasOffline: false
     )
 
     var displaySnapshot: BankingSnapshot? {
         snapshot ?? lastGoodSnapshot
-    }
-}
-
-enum SnapshotPreviewState: String, Codable, CaseIterable, Identifiable {
-    case automatic
-    case updated
-    case stale
-    case error
-    case offline
-    case missingSource
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .automatic: "Automatic"
-        case .updated: "Updated"
-        case .stale: "Stale"
-        case .error: "Error"
-        case .offline: "Offline"
-        case .missingSource: "Missing source"
-        }
     }
 }
 

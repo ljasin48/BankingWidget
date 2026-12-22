@@ -22,8 +22,6 @@ enum SnapshotSync {
             state.lastFetchError = snapshot.error
             state.lastFetchFailedAt = snapshot.error == nil ? nil : Date()
             state.lastFetchWasOffline = false
-            state.usingSampleData = false
-            state.previewState = .automatic
             SnapshotCache.save(state)
             notify()
             return true

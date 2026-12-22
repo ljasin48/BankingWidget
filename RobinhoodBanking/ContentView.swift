@@ -6,9 +6,7 @@ struct ContentView: View {
 
     var body: some View {
         Group {
-            if let family = WidgetPreviewLaunch.family {
-                WidgetPreviewHost(family: family)
-            } else if store.showingSetup {
+            if store.showingSetup {
                 SetupView()
             } else {
                 SnapshotHomeView()
@@ -17,13 +15,11 @@ struct ContentView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(BankingTheme.background.ignoresSafeArea())
         .task {
-            store.applyLaunchPreviewIfNeeded()
             if store.isConfigured {
                 await store.fetchLatest()
             }
         }
         .onChange(of: scenePhase) { _, phase in
-            guard WidgetPreviewLaunch.family == nil else { return }
             if phase == .active {
                 SnapshotCache.reloadAllWidgetTimelines()
                 SnapshotBackgroundRefresh.schedule()

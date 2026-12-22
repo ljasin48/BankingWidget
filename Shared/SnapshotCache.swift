@@ -33,11 +33,23 @@ enum SnapshotCache {
         guard let data = defaults.data(forKey: storageKey) else {
             return .empty
         }
+        if isLegacySampleCache(data) {
+            defaults.removeObject(forKey: storageKey)
+            return .empty
+        }
         do {
             return try decoder.decode(CachedBankingState.self, from: data)
         } catch {
             return .empty
         }
+    }
+
+    /// Drop caches written by the old sample-snapshot path so fake balances cannot linger.
+    private static func isLegacySampleCache(_ data: Data) -> Bool {
+        guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return false
+        }
+        return object["usingSampleData"] as? Bool == true
     }
 
     static func save(_ state: CachedBankingState, reloadWidgets: Bool = true) {
@@ -108,16 +120,6 @@ enum SnapshotCache {
         }
     }
 
-    static func seedSampleIfNeeded() {
-        var state = load()
-        guard state.displaySnapshot == nil else { return }
-        let sample = SampleSnapshot.make()
-        state.snapshot = sample
-        state.lastGoodSnapshot = sample
-        state.usingSampleData = true
-        save(state)
-    }
-
     private static var encoder: JSONEncoder {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
@@ -141,16 +143,6 @@ enum SnapshotPresentationResolver {
     ) -> SnapshotPresentation {
         if isRefreshing { return .refreshing }
 
-        switch state.previewState {
-        case .updated: return .updated
-        case .stale: return .stale
-        case .error: return .error
-        case .offline: return .offline
-        case .missingSource: return .missingSource
-        case .automatic:
-            break
-        }
-
         if state.lastFetchWasOffline {
             return .offline
         }
@@ -171,23 +163,8 @@ enum SnapshotPresentationResolver {
 
     static func displaySnapshot(for state: CachedBankingState, presentation: SnapshotPresentation) -> BankingSnapshot? {
         switch presentation {
-        case .stale:
-            if state.previewState == .stale {
-                return SampleSnapshot.make(stale: true)
-            }
-            return state.displaySnapshot
-        case .error:
-            if state.previewState == .error {
-                return SampleSnapshot.make(missingPlatinum: true)
-            }
+        case .error, .offline:
             return state.lastGoodSnapshot ?? state.displaySnapshot
-        case .offline:
-            return state.lastGoodSnapshot ?? state.displaySnapshot ?? SampleSnapshot.make()
-        case .missingSource:
-            if state.previewState == .missingSource {
-                return SampleSnapshot.make(missingPlatinum: true)
-            }
-            return state.displaySnapshot
         default:
             return state.displaySnapshot
         }

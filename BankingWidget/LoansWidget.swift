@@ -3,7 +3,7 @@ import WidgetKit
 
 struct LoansProvider: TimelineProvider {
     func placeholder(in context: Context) -> BankingEntry {
-        BankingEntry(date: Date(), snapshot: SampleSnapshot.make(), presentation: .updated, valuesHidden: SnapshotCache.valuesHidden(for: SnapshotCache.loansWidgetKind))
+        BankingEntry(date: Date(), snapshot: nil, presentation: .setup, valuesHidden: SnapshotCache.valuesHidden(for: SnapshotCache.loansWidgetKind))
     }
 
     func getSnapshot(in context: Context, completion: @escaping (BankingEntry) -> Void) {
@@ -19,22 +19,21 @@ struct LoansProvider: TimelineProvider {
     }
 
     private func currentEntry() -> BankingEntry {
-        SnapshotCache.seedSampleIfNeeded()
         let state = SnapshotCache.load()
         let presentation = SnapshotPresentationResolver.presentation(for: state, isRefreshing: SnapshotCache.isRefreshing)
         let snapshot = SnapshotPresentationResolver.displaySnapshot(for: state, presentation: presentation)
-        let resolved = snapshot ?? SampleSnapshot.make()
         return BankingEntry(
             date: Date(),
-            snapshot: resolved,
-            presentation: loansPresentation(base: presentation == .setup ? .updated : presentation, snapshot: resolved),
+            snapshot: snapshot,
+            presentation: loansPresentation(base: presentation, snapshot: snapshot),
             valuesHidden: SnapshotCache.valuesHidden(for: SnapshotCache.loansWidgetKind)
         )
     }
 
-    private func loansPresentation(base: SnapshotPresentation, snapshot: BankingSnapshot) -> SnapshotPresentation {
+    private func loansPresentation(base: SnapshotPresentation, snapshot: BankingSnapshot?) -> SnapshotPresentation {
+        guard let snapshot else { return base }
         switch base {
-        case .updated, .setup:
+        case .updated:
             if snapshot.hasMissingLoansWidgetBalances {
                 return .missingSource
             }
@@ -59,10 +58,4 @@ struct LoansWidget: Widget {
         .description("Mortgage, auto, solar, Chalet, and MyLowe's Card balances.")
         .supportedFamilies([.systemLarge])
     }
-}
-
-#Preview(as: .systemLarge) {
-    LoansWidget()
-} timeline: {
-    BankingEntry(date: .now, snapshot: SampleSnapshot.make(), presentation: .missingSource, valuesHidden: false)
 }

@@ -79,13 +79,6 @@ struct SetupView: View {
                 }
                 .disabled(isSaving)
 
-                Button("Use sample snapshot for now") {
-                    store.useSampleSnapshot()
-                }
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(BankingTheme.green)
-                .frame(maxWidth: .infinity)
-
                 Text("Read-only. No transfers, payments, or trades.")
                     .font(.footnote)
                     .foregroundStyle(BankingTheme.tertiary)
