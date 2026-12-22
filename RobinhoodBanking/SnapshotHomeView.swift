@@ -3,6 +3,7 @@ import SwiftUI
 struct SnapshotHomeView: View {
     @EnvironmentObject private var store: SnapshotStore
     @State private var showingSettings = false
+    @State private var valuesHidden = SnapshotCache.appValuesHidden
 
     var body: some View {
         VStack(spacing: 0) {
@@ -12,8 +13,8 @@ struct SnapshotHomeView: View {
                     if let banner = banner {
                         bannerView(banner)
                     }
-                    balancesCard
-                    recentCard
+                    assetsCard
+                    liabilitiesCard
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 24)
@@ -25,6 +26,9 @@ struct SnapshotHomeView: View {
         }
         .background(BankingTheme.background)
         .foregroundStyle(BankingTheme.text)
+        .onAppear {
+            valuesHidden = SnapshotCache.appValuesHidden
+        }
         .sheet(isPresented: $showingSettings) {
             SettingsView()
                 .environmentObject(store)
@@ -40,16 +44,30 @@ struct SnapshotHomeView: View {
                     .foregroundStyle(BankingTheme.secondary)
             }
             Spacer()
-            Button {
-                showingSettings = true
-            } label: {
-                Image(systemName: "gearshape")
-                    .font(.title3)
-                    .foregroundStyle(BankingTheme.secondary)
-                    .padding(10)
-                    .background(BankingTheme.card, in: Circle())
+            HStack(spacing: 8) {
+                Button {
+                    valuesHidden.toggle()
+                    SnapshotCache.setAppValuesHidden(valuesHidden)
+                } label: {
+                    Image(systemName: valuesHidden ? "eye.slash" : "eye")
+                        .font(.title3)
+                        .foregroundStyle(BankingTheme.secondary)
+                        .padding(10)
+                        .background(BankingTheme.card, in: Circle())
+                }
+                .accessibilityLabel(valuesHidden ? "Show account values" : "Hide account values")
+
+                Button {
+                    showingSettings = true
+                } label: {
+                    Image(systemName: "gearshape")
+                        .font(.title3)
+                        .foregroundStyle(BankingTheme.secondary)
+                        .padding(10)
+                        .background(BankingTheme.card, in: Circle())
+                }
+                .accessibilityLabel("Settings")
             }
-            .accessibilityLabel("Settings")
         }
         .padding(.horizontal, 20)
         .padding(.top, 12)
@@ -97,179 +115,302 @@ struct SnapshotHomeView: View {
         .background(banner.color.opacity(0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
-    private var balancesCard: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text("Balances")
-                    .foregroundStyle(BankingTheme.secondary)
-                Spacer()
-                Text(balancesTrailing)
-                    .foregroundStyle(BankingTheme.secondary)
+    private var assetsCard: some View {
+        summaryCard(title: "Assets") {
+            sectionLabel("Bank accounts")
+            ForEach(bankAccounts, id: \.self) { account in
+                accountRow(bankRow(account))
+                rowDivider
             }
-            .font(.subheadline)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
 
-            ForEach(BankingAccount.allCases) { account in
-                balanceRow(account)
-                if account != .platinum {
-                    Divider().background(BankingTheme.divider).padding(.leading, 58)
+            sectionLabel("Investments")
+            ForEach(BrokerageAccount.allCases) { account in
+                accountRow(investmentRow(account))
+                rowDivider
+            }
+
+            sectionLabel("Retirement")
+            ForEach(Array(RetirementAccount.widgetAccounts.enumerated()), id: \.element.id) { index, account in
+                accountRow(retirementRow(account))
+                if index < RetirementAccount.widgetAccounts.count - 1 {
+                    rowDivider
                 }
             }
         }
+    }
+
+    private var liabilitiesCard: some View {
+        summaryCard(title: "Liabilities") {
+            sectionLabel("Loans")
+            ForEach(LoanAccount.widgetAccounts) { account in
+                accountRow(loanRow(account))
+                rowDivider
+            }
+
+            sectionLabel("Credit cards")
+            ForEach(Array(creditCardRows.enumerated()), id: \.element.id) { index, row in
+                accountRow(row)
+                if index < creditCardRows.count - 1 {
+                    rowDivider
+                }
+            }
+        }
+    }
+
+    private var bankAccounts: [BankingAccount] {
+        [.checking, .savings]
+    }
+
+    private var creditCardRows: [AccountSummaryRow] {
+        var rows = [platinumRow, lowesRow]
+        for account in CreditCardAccount.allCases where account != .lowesSynchrony {
+            let balance = store.snapshot?.creditCardBalance(for: account)
+                ?? AccountBalance(balance: nil, sourceStatus: "missing")
+            if store.snapshot?.creditCards != nil, !balance.isMissing {
+                rows.append(capitalOneRow(account, balance: balance))
+            }
+        }
+        return rows
+    }
+
+    private func summaryCard<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title)
+                .font(.title3.weight(.semibold))
+                .padding(.horizontal, 16)
+                .padding(.top, 16)
+                .padding(.bottom, 8)
+            content()
+        }
+        .padding(.bottom, 8)
         .background(BankingTheme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 
-    private var balancesTrailing: String {
-        switch store.presentation {
-        case .stale: "Last good snapshot"
-        case .error, .offline: "Cached"
-        default: "Robinhood"
-        }
-    }
-
-    private func balanceRow(_ account: BankingAccount) -> some View {
-        let balance = store.snapshot?.balance(for: account)
-        let missing = balance?.isMissing ?? true
-        return HStack(spacing: 12) {
-            Circle()
-                .fill(tint(for: account).opacity(0.25))
-                .frame(width: 36, height: 36)
-                .overlay {
-                    Text(account == .platinum ? "P" : String(account.displayName.prefix(1)))
-                        .font(.headline)
-                        .foregroundStyle(tint(for: account))
-                }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(account.displayName)
-                    .font(.headline)
-                Text(missing ? "Source missing" : (account == .platinum ? "Card balance" : "Available"))
-                    .font(.caption)
-                    .foregroundStyle(BankingTheme.secondary)
-            }
-            Spacer()
-            VStack(alignment: .trailing, spacing: 2) {
-                if missing {
-                    Text("Unavailable")
-                        .font(.headline)
-                        .foregroundStyle(BankingTheme.danger)
-                } else if let value = balance?.balance {
-                    Text(SnapshotFormatting.currency(value))
-                        .font(.headline)
-                    if account == .platinum, let available = balance?.availableCredit {
-                        Text("\(SnapshotFormatting.currency(available)) available")
-                            .font(.caption)
-                            .foregroundStyle(BankingTheme.secondary)
-                    }
-                    if account == .platinum, let pendingTotal = store.snapshot?.pendingTransactionTotal(for: .platinum) {
-                        Text("\(SnapshotFormatting.signedCurrency(pendingTotal)) pending")
-                            .font(.caption)
-                            .foregroundStyle(BankingTheme.secondary)
-                    }
-                }
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-    }
-
-    private var recentCard: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text("Recent")
-                    .foregroundStyle(BankingTheme.secondary)
-                Spacer()
-                Text(recentTrailing)
-                    .foregroundStyle(BankingTheme.secondary)
-            }
+    private func sectionLabel(_ title: String) -> some View {
+        Text(title)
             .font(.subheadline)
+            .foregroundStyle(BankingTheme.secondary)
             .padding(.horizontal, 16)
-            .padding(.vertical, 12)
+            .padding(.top, 8)
+            .padding(.bottom, 4)
+    }
 
-            if store.presentation == .missingSource || store.snapshot?.platinum.isMissing == true {
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Card activity")
+    private var rowDivider: some View {
+        Divider()
+            .background(BankingTheme.divider)
+            .padding(.leading, 56)
+    }
+
+    private func accountRow(_ row: AccountSummaryRow) -> some View {
+        Button {
+            if let target = row.openTarget {
+                ExternalAppOpener.open(target: target)
+            }
+        } label: {
+            HStack(alignment: .center, spacing: 12) {
+                rowIcon(row)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(row.title)
+                        .font(.headline)
+                        .foregroundStyle(row.missing ? BankingTheme.danger : BankingTheme.text)
+                    Text(row.missing ? "Source missing" : row.subtitle)
+                        .font(.caption)
+                        .foregroundStyle(BankingTheme.secondary)
+                    ForEach(row.footnotes, id: \.self) { footnote in
+                        Text(footnote)
+                            .font(.caption)
+                            .foregroundStyle(BankingTheme.tertiary)
+                    }
+                }
+                Spacer(minLength: 8)
+                VStack(alignment: .trailing, spacing: 2) {
+                    if row.missing {
+                        Text(store.presentation == .error ? "Unavailable" : "Missing")
                             .font(.headline)
-                        Text("Platinum Card source missing")
-                            .font(.caption)
-                            .foregroundStyle(BankingTheme.secondary)
-                    }
-                    Spacer()
-                    Text("—")
-                        .foregroundStyle(BankingTheme.secondary)
-                }
-                .padding(16)
-                Divider().background(BankingTheme.divider)
-            }
-
-            let transactions = store.snapshot?.transactions.sorted { $0.date > $1.date } ?? []
-            if transactions.isEmpty {
-                Text("No recent transactions")
-                    .foregroundStyle(BankingTheme.secondary)
-                    .padding(16)
-            } else {
-                ForEach(Array(transactions.prefix(5).enumerated()), id: \.element.id) { index, txn in
-                    transactionRow(txn)
-                    if index < min(transactions.count, 5) - 1 {
-                        Divider().background(BankingTheme.divider).padding(.leading, 16)
-                    }
-                }
-            }
-        }
-        .background(BankingTheme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-    }
-
-    private var recentTrailing: String {
-        switch store.presentation {
-        case .stale:
-            if let date = store.snapshot?.updatedAt {
-                return "As of \(SnapshotFormatting.transactionDate(date))"
-            }
-            return "Stale"
-        case .error, .missingSource: return "Partial"
-        case .offline: return "Cached"
-        case .refreshing: return "Showing last snapshot"
-        default:
-            let count = min(store.snapshot?.transactions.count ?? 0, 5)
-            return "\(count) of latest"
-        }
-    }
-
-    private func transactionRow(_ txn: BankingTransaction) -> some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 8) {
-                    Text(txn.merchant)
-                        .font(.subheadline)
-                        .foregroundStyle(BankingTheme.secondary)
-                    if txn.pending {
-                        Text("Pending")
+                            .foregroundStyle(BankingTheme.danger)
+                    } else if let value = row.balance.balance {
+                        Text(SnapshotFormatting.currency(value, hidden: valuesHidden))
+                            .font(.headline)
+                        if row.showsChange,
+                           let changeAmount = row.balance.changeAmount,
+                           let changePercent = row.balance.changePercent {
+                            Text(
+                                SnapshotFormatting.balanceChange(
+                                    amount: changeAmount,
+                                    percent: changePercent,
+                                    hidden: valuesHidden
+                                )
+                            )
                             .font(.caption.weight(.semibold))
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
-                            .background(BankingTheme.pending.opacity(0.2), in: Capsule())
-                            .foregroundStyle(BankingTheme.pending)
+                            .foregroundStyle(changeColor(for: changeAmount))
+                        }
                     }
                 }
-                Text("\(SnapshotFormatting.transactionDate(txn.date)) · \(txn.account.displayName)")
-                    .font(.caption)
-                    .foregroundStyle(BankingTheme.secondary)
             }
-            Spacer()
-            Text(SnapshotFormatting.signedCurrency(txn.amount))
-                .font(.subheadline)
-                .foregroundStyle(txn.amount > 0 ? BankingTheme.income.opacity(0.8) : BankingTheme.secondary)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .contentShape(Rectangle())
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .buttonStyle(.plain)
+        .allowsHitTesting(row.openTarget != nil)
     }
 
-    private func tint(for account: BankingAccount) -> Color {
-        switch account {
-        case .checking: BankingTheme.checkingTint
-        case .savings: BankingTheme.savingsTint
-        case .platinum: BankingTheme.platinumTint
+    @ViewBuilder
+    private func rowIcon(_ row: AccountSummaryRow) -> some View {
+        Group {
+            if let asset = row.logoAssetName {
+                Image(asset)
+                    .resizable()
+                    .scaledToFit()
+            } else if let system = row.systemImageName {
+                Image(systemName: system)
+                    .resizable()
+                    .scaledToFit()
+                    .foregroundStyle(BankingTheme.secondary)
+                    .padding(3)
+            } else if let emoji = row.emojiIcon {
+                Text(emoji)
+                    .font(.system(size: 18))
+            } else {
+                Text(String(row.title.prefix(1)))
+                    .font(.headline)
+                    .foregroundStyle(BankingTheme.secondary)
+            }
         }
+        .frame(width: 32, height: 32)
+        .accessibilityHidden(true)
     }
+
+    private func changeColor(for amount: Double) -> Color {
+        if amount > 0 { return BankingTheme.green }
+        if amount < 0 { return BankingTheme.danger }
+        return BankingTheme.secondary
+    }
+
+    private func bankRow(_ account: BankingAccount) -> AccountSummaryRow {
+        let balance = store.snapshot?.balance(for: account)
+            ?? AccountBalance(balance: nil, sourceStatus: "missing")
+        return AccountSummaryRow(
+            id: account.id,
+            title: account.displayName,
+            subtitle: "Robinhood",
+            logoAssetName: "BankingFeather",
+            balance: balance,
+            showsChange: false,
+            footnotes: [],
+            openTarget: account.openTarget
+        )
+    }
+
+    private func investmentRow(_ account: BrokerageAccount) -> AccountSummaryRow {
+        let balance = store.snapshot?.brokerageBalance(for: account)
+            ?? AccountBalance(balance: nil, sourceStatus: "missing")
+        return AccountSummaryRow(
+            id: account.id,
+            title: account.displayName,
+            subtitle: account.institutionLabel,
+            logoAssetName: account.logoAssetName,
+            balance: balance,
+            showsChange: true,
+            footnotes: [],
+            openTarget: account.openTarget
+        )
+    }
+
+    private func retirementRow(_ account: RetirementAccount) -> AccountSummaryRow {
+        let balance = store.snapshot?.retirementBalance(for: account)
+            ?? AccountBalance(balance: nil, sourceStatus: "missing")
+        return AccountSummaryRow(
+            id: account.id,
+            title: account.displayName,
+            subtitle: account.institutionLabel,
+            logoAssetName: account.logoAssetName,
+            balance: balance,
+            showsChange: true,
+            footnotes: [],
+            openTarget: account.openTarget
+        )
+    }
+
+    private func loanRow(_ account: LoanAccount) -> AccountSummaryRow {
+        let balance = store.snapshot?.loanBalance(for: account)
+            ?? AccountBalance(balance: nil, sourceStatus: "missing")
+        return AccountSummaryRow(
+            id: account.id,
+            title: account.displayName,
+            subtitle: account.institutionLabel,
+            logoAssetName: account.logoAssetName,
+            systemImageName: account.systemImageName,
+            emojiIcon: account.emojiIcon,
+            balance: balance,
+            showsChange: false,
+            footnotes: [],
+            openTarget: account.openTarget
+        )
+    }
+
+    private var platinumRow: AccountSummaryRow {
+        let balance = store.snapshot?.platinum
+            ?? AccountBalance(balance: nil, sourceStatus: "missing")
+        var footnotes: [String] = []
+        if !balance.isMissing, let available = balance.availableCredit {
+            footnotes.append("\(SnapshotFormatting.currency(available, hidden: valuesHidden)) available")
+        }
+        if !balance.isMissing, let pendingTotal = store.snapshot?.pendingTransactionTotal(for: .platinum) {
+            footnotes.append("\(SnapshotFormatting.signedCurrency(pendingTotal, hidden: valuesHidden)) pending")
+        }
+        return AccountSummaryRow(
+            id: BankingAccount.platinum.id,
+            title: BankingAccount.platinum.displayName,
+            subtitle: "Robinhood",
+            logoAssetName: "BankingFeather",
+            balance: balance,
+            showsChange: false,
+            footnotes: footnotes,
+            openTarget: BankingAccount.platinum.openTarget
+        )
+    }
+
+    private var lowesRow: AccountSummaryRow {
+        let balance = store.snapshot?.creditCardBalance(for: .lowesSynchrony)
+            ?? AccountBalance(balance: nil, sourceStatus: "missing")
+        return AccountSummaryRow(
+            id: LoansWidgetRow.lowesCard.id,
+            title: LoansWidgetRow.lowesCard.displayName,
+            subtitle: LoansWidgetRow.lowesCard.institutionLabel,
+            logoAssetName: "LowesLogo",
+            balance: balance,
+            showsChange: false,
+            footnotes: [],
+            openTarget: LoansWidgetRow.lowesCard.openTarget
+        )
+    }
+
+    private func capitalOneRow(_ account: CreditCardAccount, balance: AccountBalance) -> AccountSummaryRow {
+        AccountSummaryRow(
+            id: account.id,
+            title: account.displayName,
+            subtitle: "Capital One",
+            systemImageName: "creditcard.fill",
+            balance: balance,
+            showsChange: false,
+            footnotes: [],
+            openTarget: nil
+        )
+    }
+}
+
+private struct AccountSummaryRow: Identifiable {
+    var id: String
+    var title: String
+    var subtitle: String
+    var logoAssetName: String? = nil
+    var systemImageName: String? = nil
+    var emojiIcon: String? = nil
+    var balance: AccountBalance
+    var showsChange: Bool
+    var footnotes: [String]
+    var openTarget: AccountOpenTarget?
+
+    var missing: Bool { balance.isMissing }
 }

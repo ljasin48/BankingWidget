@@ -2,7 +2,7 @@
 
 An iPhone home screen widget that displays banking details at a glance.
 
-The containing app is **Banking**. It stores the snapshot URL, Grok Build API key, and BANKING_READ in Keychain, caches the latest snapshot in an App Group, and the WidgetKit extension shows the medium and large Banking widgets plus large Investments, Retirement, and Loans widgets. Each widget keeps its own eye-toggle hide state. Snapshot requests send the Grok Build API key in `x-cursor-app-token` and BANKING_READ in `x-banking-read-token`.
+The containing app is **Banking**. It stores the snapshot URL, Grok Build API key, and BANKING_READ in Keychain, caches the latest snapshot in an App Group, and the WidgetKit extension shows the medium and large Banking widgets plus large Investments, Retirement, and Loans widgets. Each widget keeps its own eye-toggle hide state. The app home shows the same account balances under **Assets** (bank accounts, investments, retirement) and **Liabilities** (loans, credit cards). It does not list recent transactions. Snapshot requests send the Grok Build API key in `x-cursor-app-token` and BANKING_READ in `x-banking-read-token`.
 
 Banking polls the snapshot app in the background and when the app opens. The snapshot app reads the latest row from Postgres. Pull to refresh, and the widget refresh button, only fetch that snapshot. They do not trigger the Grok bot. The shortcut that already runs after the notification still asks the bot to write a newer snapshot, and Banking picks that snapshot up on the next fetch.
 

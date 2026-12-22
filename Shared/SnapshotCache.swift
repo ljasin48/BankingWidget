@@ -5,6 +5,7 @@ enum SnapshotCache {
     static let appGroupID = "group.com.loganjasin.RobinhoodBanking"
     static let storageKey = "banking.snapshot.cache"
     static let valuesHiddenKeyPrefix = "banking.values.hidden."
+    static let appValuesHiddenKey = "banking.values.hidden.app"
     static let refreshingStartedKey = "banking.refreshing.startedAt"
 
     /// Must match each `Widget` struct's `kind` string exactly.
@@ -67,6 +68,16 @@ enum SnapshotCache {
 
     static func toggleValuesHidden(for kind: String) {
         setValuesHidden(!valuesHidden(for: kind), for: kind)
+    }
+
+    /// In-app hide flag. Independent of each widget's eye toggle.
+    static var appValuesHidden: Bool {
+        defaults.bool(forKey: appValuesHiddenKey)
+    }
+
+    static func setAppValuesHidden(_ hidden: Bool) {
+        defaults.set(hidden, forKey: appValuesHiddenKey)
+        defaults.synchronize()
     }
 
     /// Reload only one widget kind (used by the per-widget eye toggle).

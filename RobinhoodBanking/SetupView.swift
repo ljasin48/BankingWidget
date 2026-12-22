@@ -50,7 +50,7 @@ struct SetupView: View {
                     isSecure: true
                 )
 
-                Text("The snapshot holds checking, savings, Platinum, and recent transactions. It never includes account numbers, routing numbers, or full card numbers.")
+                Text("The snapshot holds bank, investment, retirement, loan, and card balances. It never includes account numbers, routing numbers, or full card numbers.")
                     .font(.footnote)
                     .foregroundStyle(BankingTheme.secondary)
                     .padding(14)
